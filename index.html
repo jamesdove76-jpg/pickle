@@ -922,11 +922,21 @@ function makeCat(b,cat){
       const white=muzzle||blaze||bib||(part==='leg'&&y<.085+wob)||(part==='tail'&&t>.86);
       return col.set(white?'#f4f1ea':'#25232c');
     }
-    const white=muzzle||blaze||part==='leg'||((part==='body'||part==='neck')&&y<.485+wob*2.2-(z>.2?-.04:0));
+    /* the real Susan: brown tabby on top, white ruff, belly and paws, ginger by one eye and on her nose */
+    const ruff=part==='neck'&&z>.27+wob-(.66-y)*.35;
+    const white=muzzle||ruff||part==='leg'||((part==='body'||part==='neck')&&y<.47+wob*2+(z>.2?.05:0))||(part==='head'&&y<.69+wob&&z>.47)||(part==='head'&&z>.55&&ax<.012&&y>.775&&y<.8);
     if(white)return col.set('#f7f3ec');
-    if(part==='ear')return col.set(x<0?'#2b211e':'#d8751f');
-    const n=noise3(x*9.5+3.1,y*9.5,z*9.5+1.7)+(noise3(x*31,y*31,z*31)-.5)*.16;
-    return col.set(n<.47?'#2b211e':n<.66?'#d8751f':'#e9ad66');
+    const n=noise3(x*14+3.1,y*14,z*14+1.7), grain=noise3(x*55,y*55,z*55)-.5;
+    if(part==='head'){
+      const eye=Math.hypot((x-.064)*.9,y-.768);
+      if(z>.52&&((eye<.062&&eye>.03)||(ax<.033&&y>.708&&y<.752)))return col.set(grain>0?'#c4813c':'#a96f38');
+      const mark=(y>.8&&Math.sin(x*135+n*2)>.45)||(y<=.8&&y>.72&&ax>.09&&Math.sin(y*150+n*2)>.5);
+      return col.set(mark?'#32261c':z>.52&&y<.76?'#c3b095':grain>.08?'#a88f6c':'#8a7254');
+    }
+    let stripe;
+    if(part==='tail')stripe=Math.sin(t*34+n*2)>.35||t>.88;
+    else stripe=Math.sin(z*58+n*5+ax*9)>.42||(ax<.04&&y>.58);
+    return col.set(stripe?'#2c2119':n+grain>.62?'#97764a':grain>.1?'#80694a':'#665038');
   }
   function fur(geo,part,parent,off,tOf){
     const p=geo.attributes.position,c=new Float32Array(p.count*3),o=off||[0,0,0];
@@ -957,7 +967,7 @@ function makeCat(b,cat){
     const inner=new T.ConeGeometry(.046,.105,14,1);inner.scale(1,1,.25);inner.translate(0,.042,.033);solid(inner,flat('#e59aa4'),ear);
   }
   /* eyes */
-  const iris=flat(susanCat?'#35cdb4':'#c8dd2e',{emissive:susanCat?'#0d4a42':'#46500a',shininess:90,specular:'#ffffff'});
+  const iris=flat(susanCat?'#93bd6a':'#c8dd2e',{emissive:susanCat?'#27401c':'#46500a',shininess:90,specular:'#ffffff'});
   const black=flat('#08070a'), glint=new T.MeshBasicMaterial({color:'#ffffff'});
   for(const s of[-1,1]){
     const eye=new T.Group();eye.position.set(s*.064,.768,.573);eye.rotation.y=s*.2;eye.rotation.z=s*.14;b.body.add(eye);
