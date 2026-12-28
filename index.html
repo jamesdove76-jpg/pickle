@@ -9,7 +9,7 @@
 </head>
 <body>
 <title>One Quadrillion Apples</title>
-<meta name="claude:search" content="A first-person 3D apple-picking incremental game. Walk around a big orchard full of odd animals and two wild cats called Pickle and Susan, pick apples by hand, hire helpers, buy upgrades and unlock six orchards on the way to one quadrillion apples. Similar in spirit to carrot and cookie clickers.">
+<meta name="claude:search" content="A first-person 3D apple-picking incremental game. Walk around a big orchard full of odd animals and two wild cats called Pickle and Susan, and a boy called Jack who swaps apples for Xbox vouchers, pick apples by hand, hire helpers, buy upgrades and unlock six orchards on the way to one quadrillion apples. Similar in spirit to carrot and cookie clickers.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap">
 <style>
 /* Layout: scoreboard on top, living orchard left, market stall right (stacked on phones) */
@@ -62,6 +62,10 @@ canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #app,#field{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 dialog:not([open]){display:none}dialog[open]{position:fixed;top:8%;margin-inline:auto;z-index:20;max-height:84%;overflow:auto}
 #oops{position:fixed;left:8px;right:8px;top:env(safe-area-inset-top,8px);z-index:30;background:#fffaf0;color:#2b2118;border:3px solid var(--apple);border-radius:10px;padding:10px;font-size:13px;-webkit-user-select:text;user-select:text}
+#jackbtn{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);z-index:3;background:#2fa84f;color:#fff;border-radius:22px;padding:10px 15px;font:400 16px var(--disp);box-shadow:0 4px 0 #0005;white-space:nowrap;touch-action:none}
+.touch #jackbtn{bottom:140px;font-size:14px}
+@media (max-height:520px){.touch #jackbtn{bottom:64px;font-size:13px}}
+@media (max-width:370px) and (min-height:521px){.touch #jackbtn{bottom:192px}}
 #nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--night)}
 .badge{position:absolute;left:10px;top:10px;background:#0f2a21cc;border-radius:10px;padding:6px 10px;pointer-events:none}
 .badge strong{font:400 18px var(--disp);color:var(--sun);display:block}
@@ -121,7 +125,7 @@ addEventListener('error',function(v){if(v.message&&v.message!=='Script error.')s
  <header>
   <div><div class="count"><span id="apples">0</span><small>apples</small></div><div class="sub" id="rate">0 per second</div></div>
   <div class="goal"><div class="row"><span id="total">0 harvested</span><span>1 quadrillion</span></div><div class="bar" id="bar" role="progressbar" aria-label="Progress to one quadrillion (each step is a bigger jump)"><i></i></div></div>
-  <div class="tools"><button id="snd">Sound on</button><button id="menu">Menu</button></div>
+  <div class="tools"><button id="mus">Music on</button><button id="snd">Sound on</button><button id="menu">Menu</button></div>
  </header>
  <main>
   <div id="field">
@@ -130,6 +134,7 @@ addEventListener('error',function(v){if(v.message&&v.message!=='Script error.')s
    <div id="stick" aria-label="Walk and turn"><i></i></div>
    <button id="pick" aria-label="Pick the nearest apple. Hold to keep picking.">Pick</button>
    <button id="treat" hidden>Give treat</button>
+   <button id="jackbtn" hidden>Give Jack a voucher</button>
    <button id="view" aria-pressed="false">Hide shop</button>
    <div id="help"><span class="out">Click an apple to pick it. Click the sky for mouse look.</span><span class="in">Hold click to pick. Esc to use the shop.</span></div>
    <div id="nogl" hidden>This browser can't draw the 3D orchard. Your helpers still work, so you can keep playing from the shop, or open the game in another browser.</div>
@@ -226,11 +231,12 @@ function tr(id,name,desc,test){ TROPHIES.push({id,name,desc,test}); }
 [[1,'Met Pickle'],[25,'Pickle tolerates you'],[100,'Pickle is your boss now']].forEach((a,i)=>tr('c'+i,a[1],`Pet Pickle ${a[0]} time${a[0]>1?'s':''}`,s=>s.pets>=a[0]));
 [[1,'Hello Susan'],[25,'Susan has more to say'],[100,'Loyal subject of Queen Susan']].forEach((a,i)=>tr('s'+i,a[1],`Give Susan attention ${a[0]} time${a[0]>1?'s':''}`,s=>s.susan>=a[0]));
 [[1,'Snack dealer'],[20,'Treat machine'],[75,'Pickle is very round']].forEach((a,i)=>tr('f'+i,a[1],`Give Pickle ${a[0]} treat${a[0]>1?'s':''}`,s=>s.treats>=a[0]));
+[[1,'First trade'],[10,'Business partner'],[50,'Jack is loaded']].forEach((a,i)=>tr('j'+i,a[1],`Trade with Jack ${a[0]} time${a[0]>1?'s':''}`,s=>s.trades>=a[0]));
 [[10,'Small crew'],[100,'Workforce'],[300,'Apple army'],[600,'Apple nation']].forEach((a,i)=>tr('h'+i,a[1],`Own ${a[0]} helpers`,s=>Object.values(s.helpers).reduce((x,y)=>x+y,0)>=a[0]));
 [[10,'Tinkerer'],[40,'Improver'],[75,'Perfectionist']].forEach((a,i)=>tr('u'+i,a[1],`Buy ${a[0]} upgrades`,s=>Object.keys(s.upgrades).length>=a[0]));
 
 function newState(){
-  return {v:1,apples:0,total:0,picks:0,golds:0,defused:0,pets:0,susan:0,treats:0,helpers:Object.fromEntries(HELPERS.map(h=>[h.id,0])),
+  return {v:1,apples:0,total:0,picks:0,golds:0,defused:0,pets:0,susan:0,treats:0,snacks:2,vouchers:1,voucherT:0,bag:0,trades:0,helpers:Object.fromEntries(HELPERS.map(h=>[h.id,0])),
     upgrades:{},trophies:{},orchard:0,played:0,won:0,sound:true,last:Date.now()};
 }
 function derive(s){
@@ -291,8 +297,8 @@ const dur=s=>s>3600?`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`:`${Math.f
 function sanitize(o){
   if(!o||typeof o!=='object'||o.v!==1||!Number.isFinite(o.total)) return null;
   const s=newState();
-  for(const k of ['apples','total','picks','golds','defused','pets','susan','treats','played','won','last']) if(Number.isFinite(o[k])&&o[k]>=0) s[k]=o[k];
-  s.orchard=Math.min(5,Math.max(0,o.orchard|0)); s.sound=o.sound!==false;
+  for(const k of ['apples','total','picks','golds','defused','pets','susan','treats','snacks','vouchers','voucherT','bag','trades','played','won','last']) if(Number.isFinite(o[k])&&o[k]>=0) s[k]=o[k];
+  s.orchard=Math.min(5,Math.max(0,o.orchard|0)); s.sound=o.sound!==false; s.music=o.music!==false;
   HELPERS.forEach(h=>{const n=o.helpers&&o.helpers[h.id]; if(Number.isFinite(n))s.helpers[h.id]=Math.max(0,n|0)});
   for(const id in o.upgrades||{}) if(Object.prototype.hasOwnProperty.call(UPGRADE_BY_ID,id)) s.upgrades[id]=1;
   TROPHIES.forEach(t=>{if(o.trophies&&o.trophies[t.id])s.trophies[t.id]=1});
@@ -492,7 +498,7 @@ function buildScene(){
     mesh(g.ball,lam('#ffffff'),s*.34,.2,.92,.24,.28,.14,goldMesh);mesh(g.ball,stemMat,s*.34,.2,1.05,.11,.13,.06,goldMesh)}
   goldMesh.visible=false;scene.add(goldMesh);
   boomGlow=new T.Mesh(g.ball,new T.MeshBasicMaterial({color:'#ff3b00',transparent:true,opacity:.4,depthWrite:false}));boomGlow.visible=false;scene.add(boomGlow);
-  spawnCritters();
+  spawnCritters();clearTreats();
   flying.length=falling.length=0;walkers.length=0;
   placeSlots(false);
 }
@@ -596,7 +602,7 @@ function pickRay(r){
   if(gold&&hits(r,goldMesh.position,.75)){catchGold();return true}
   if(boom&&hits(r,boom.p,.45)){tapBoom();return true}
   const got=sweep(r);
-  return got||pokeRay(r);
+  return got||pokeTreat(r)||pokeRay(r);
 }
 function sweep(r){
   let got=false;const rad=.27+(D.reach-26)*.022;
@@ -607,7 +613,7 @@ function sweep(r){
 }
 function catchGold(){
   const q=screen(goldMesh.position),x=q.on?q.x:W/2,y=q.on?q.y:H/2;
-  S.golds++;gold=null;goldMesh.visible=false;burst(x,y,'#ffc93c',30);chime();me.reach=1;
+  S.golds++;S.vouchers=Math.min(MAXV,S.vouchers+1);gold=null;goldMesh.visible=false;burst(x,y,'#ffc93c',30);chime();me.reach=1;
   if(Math.random()<.4){frenzy=20*D.frenzy;toast('Golden frenzy! All harvest ×7')}
   else{const a=(D.rate*90+D.perPick*40)*D.goldPay;gain(S,a);toast(`Golden apple: +${fmt(a)}`);floatText(x,y,'+'+fmt(a),'#ffc93c',true)}
 }
@@ -699,8 +705,10 @@ let pickTimer=0;
   b.addEventListener('contextmenu',e=>e.preventDefault());
   $('view').onclick=()=>{const big=$('app').classList.toggle('big');$('view').setAttribute('aria-pressed',big);resize()};
 })();
-$('treat').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();if(pickle)feed(pickle)});
-$('treat').addEventListener('click',e=>{if(e.detail===0&&pickle)feed(pickle)});
+$('treat').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();giveTreat()});
+$('treat').addEventListener('click',e=>{if(e.detail===0)giveTreat()});
+$('jackbtn').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();giveVoucher()});
+$('jackbtn').addEventListener('click',e=>{if(e.detail===0)giveVoucher()});
 (()=>{const pad=$('stick'),knob=pad.firstElementChild;let id=null;
   const set=e=>{const rc=pad.getBoundingClientRect();let x=(e.clientX-rc.left)/rc.width*2-1,y=(e.clientY-rc.top)/rc.height*2-1;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;knob.style.translate=`${x*26}px ${y*26}px`};
   const end=e=>{if(e.pointerId!==id)return;id=null;stick.x=stick.y=0;knob.style.translate='0 0'};
@@ -733,7 +741,7 @@ function update(dt){
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t-=dt*(f.big?.6:1.3);f.y-=40*dt;if(f.t<=0)floats.splice(i,1)}
   if(!renderer)return;
   if(holding)sweep(aimRay());
-  updateCritters(dt);
+  updateCritters(dt);updateTreats(dt);
 
   goldT-=dt;
   if(goldT<=0&&!gold){const a=me.yaw+Math.PI/2+rnd(-.5,.5);gold={a,cx:me.x,cz:me.z,r:rnd(5,7.5),dir:Math.random()<.5?1:-1,t:0};goldT=rnd(70,130)*D.goldRate;tone(880,.25,'sine',.06,1.5);toast('A golden apple is on the loose!')}
@@ -815,6 +823,7 @@ function draw(now){
   if(gold)pointTo(goldMesh.position,'#ffc93c','Gold');
   if(boom)pointTo(boom.p,'#ff7a4a','Boom');
   drawCritterTalk(label);
+  for(const d of drops){const p=d.m.position;if(Math.hypot(p.x-me.x,p.z-me.z)>18)continue;tmp=tmp||V();tmp.set(p.x,p.y+.35,p.z);const q=screen(tmp);if(q.on)label('Treat',q.x,q.y,14,'#ffc9a0')}
   for(const f of floats){ctx.globalAlpha=Math.min(1,f.t*2);label(f.text,f.x,f.y,f.big?28:18,f.col)}
   ctx.globalAlpha=1;
   /* crosshair, lit when something is in reach */
@@ -827,7 +836,7 @@ function draw(now){
 
 /* ---------- the locals ---------- */
 const critters=[];
-let pickle=null, susan=null;
+let pickle=null, susan=null, jack=null;
 
 function beast(){
   const g=geometries(), root=new T.Group(), body=new T.Group(); root.add(body);
@@ -916,27 +925,33 @@ function makeCat(b,cat){
   /* colour of the coat at a point on the standing cat */
   function coat(x,y,z,part,t){
     const wob=(noise3(x*17,y*17,z*17)-.5)*.045, ax=Math.abs(x);
-    const muzzle=part==='head'&&z>.53&&y<.712+wob-ax*.25, blaze=part==='head'&&z>.54&&ax<(susanCat?.022:.013)+wob*.3&&y<.82;
-    if(!susanCat){
-      const bib=(part==='body'||part==='neck')&&z>.13&&ax<.085+wob+(z-.2)*.12&&y<.575+wob;
-      const white=muzzle||blaze||bib||(part==='leg'&&y<.085+wob)||(part==='tail'&&t>.86);
-      return col.set(white?'#f4f1ea':'#25232c');
+    if(!susanCat){ /* the real Pickle: black, with a white chin, chest bib and toes */
+      const chin=part==='head'&&z>.5&&y<.684+wob*.4;
+      const bib=(part==='body'||part==='neck')&&z>.17&&ax<.07+wob+(z-.2)*.14&&y<.585+wob;
+      const toes=part==='leg'&&y<.075+wob*.6;
+      if(chin||bib||toes)return col.set('#f4f1ea');
+      return col.set(noise3(x*30,y*30,z*30)>.72?'#2e2a30':'#222027');
     }
-    /* the real Susan: brown tabby on top, white ruff, belly and paws, ginger by one eye and on her nose */
+    /* the real Susan: brown tabby on top, white blaze, muzzle, ruff, belly and lower legs */
+    const muzzle=part==='head'&&z>.51&&y<.718+wob-ax*.3;
+    const blaze=part==='head'&&z>.5&&y<.845&&ax<.012+Math.max(0,.8-y)*.22+wob*.25;
     const ruff=part==='neck'&&z>.27+wob-(.66-y)*.35;
-    const white=muzzle||ruff||part==='leg'||((part==='body'||part==='neck')&&y<.47+wob*2+(z>.2?.05:0))||(part==='head'&&y<.69+wob&&z>.47)||(part==='head'&&z>.55&&ax<.012&&y>.775&&y<.8);
+    const nose=part==='head'&&z>.55&&ax<.03&&y>.712&&y<.752;
+    if(nose)return col.set(noise3(x*80,y*80,z*80)>.5?'#b87a45':'#a1673a');
+    const white=muzzle||blaze||ruff||(part==='leg'&&y<.25+wob*1.6)||((part==='body'||part==='neck')&&y<.45+wob*2+(z>.2?.06:0));
     if(white)return col.set('#f7f3ec');
     const n=noise3(x*14+3.1,y*14,z*14+1.7), grain=noise3(x*55,y*55,z*55)-.5;
     if(part==='head'){
-      const eye=Math.hypot((x-.064)*.9,y-.768);
-      if(z>.52&&((eye<.062&&eye>.03)||(ax<.033&&y>.708&&y<.752)))return col.set(grain>0?'#c4813c':'#a96f38');
-      const mark=(y>.8&&Math.sin(x*135+n*2)>.45)||(y<=.8&&y>.72&&ax>.09&&Math.sin(y*150+n*2)>.5);
-      return col.set(mark?'#32261c':z>.52&&y<.76?'#c3b095':grain>.08?'#a88f6c':'#8a7254');
+      const eye=Math.hypot((x-(x<0?-.064:.064))*.9,y-.768);
+      if(z>.52&&eye<.06&&eye>.03)return col.set(grain>0?'#c9b08a':'#b89a70');
+      const mark=(y>.795&&(Math.abs(ax-.038)<.009||Math.abs(ax-.085)<.011))||(y<=.8&&y>.71&&ax>.085&&Math.sin(y*150+n*2)>.45);
+      return col.set(mark?'#2e2219':grain>.08?'#9c8262':'#806849');
     }
     let stripe;
     if(part==='tail')stripe=Math.sin(t*34+n*2)>.35||t>.88;
+    else if(part==='leg')stripe=Math.sin(y*95+n*3)>.45;
     else stripe=Math.sin(z*58+n*5+ax*9)>.42||(ax<.04&&y>.58);
-    return col.set(stripe?'#2c2119':n+grain>.62?'#97764a':grain>.1?'#80694a':'#665038');
+    return col.set(stripe?'#2c2119':n+grain>.62?'#8f734f':grain>.1?'#7a654a':'#625039');
   }
   function fur(geo,part,parent,off,tOf){
     const p=geo.attributes.position,c=new Float32Array(p.count*3),o=off||[0,0,0];
@@ -957,7 +972,7 @@ function makeCat(b,cat){
   for(const s of[-1,1]){fur(ellip(s*.078,.71,.49,.085,.066,.078),'head');fur(ellip(s*.036,.686,.578,.044,.033,.036),'head')}
   fur(ellip(0,.655,.555,.042,.028,.04),'head');
   fur(ellip(0,.742,.562,.028,.055,.036),'head');
-  solid(ellip(0,.713,.612,.021,.014,.012),flat('#d9808c'));
+  solid(ellip(0,.713,.612,.021,.014,.012),flat(susanCat?'#c9828a':'#1c181c'));
   const mouth=solid(ellip(0,0,0,1,1,1),flat('#5a1a24'));mouth.position.set(0,.667,.6);mouth.scale.set(.022,.004,.012);
   /* ears */
   for(const s of[-1,1]){
@@ -967,7 +982,7 @@ function makeCat(b,cat){
     const inner=new T.ConeGeometry(.046,.105,14,1);inner.scale(1,1,.25);inner.translate(0,.042,.033);solid(inner,flat('#e59aa4'),ear);
   }
   /* eyes */
-  const iris=flat(susanCat?'#93bd6a':'#c8dd2e',{emissive:susanCat?'#27401c':'#46500a',shininess:90,specular:'#ffffff'});
+  const iris=flat(susanCat?'#93bd6a':'#a89c3c',{emissive:susanCat?'#27401c':'#2a2606',shininess:90,specular:'#ffffff'});
   const black=flat('#08070a'), glint=new T.MeshBasicMaterial({color:'#ffffff'});
   for(const s of[-1,1]){
     const eye=new T.Group();eye.position.set(s*.064,.768,.573);eye.rotation.y=s*.2;eye.rotation.z=s*.14;b.body.add(eye);
@@ -1068,14 +1083,82 @@ function updateSusan(c,dt){
 const HUNGRY=['MEOW! TREATS!','MEOWWW. FEED.','meow meow TREATS meow','GIVE ME TREATS','TREATS. NOW.','I AM STARVING','feed me, human','THE BOWL IS EMPTY','TREATS TREATS TREATS','I have never eaten. Ever.','one treat. or nine.','I can see you have hands','FEED THE PICKLE'];
 const PICKLE_SAYS=['MEOW','meow?','MRRROWWW','Meow meow meow!','mrrp','Susan, you smell of crown polish','that is MY human too','treats?','is it treat o clock','I smell snacks','MRRRAOW!','I AM SPEED','the apples know','PICKLE. PICKLE. PICKLE.','I licked one','no thoughts, only zoom','*knocks it off*','3am energy','sir, this is my tree','HISS (affectionate)'];
 
+/* ---------- Jack, aged 10, apple collector ---------- */
+const MAXV=5, VOUCHER_EVERY=60;
+function makeJack(b){
+  const skin=lam('#f2bda0'), hair=lam('#b9854a'), shirt=lam('#7a2234'), pj=lam('#efe5cf'), spot=lam('#9c4a35'), sock=lam('#e8e8ee'), dark=lam('#1b1512'), sack=lam('#c9a15e');
+  const put=(geo,mat,parent)=>{catGeo.push(geo);const m=new T.Mesh(geo,mat);(parent||b.body).add(m);return m};
+  put(loft([[0,.56,0,.02,.02],[0,.6,0,.19,.15],[0,.78,.005,.21,.165],[0,.98,0,.215,.145],[0,1.06,0,.11,.09],[0,1.08,0,.01,.01]]),shirt);
+  put(loft([[0,1.04,0,.068,.068],[0,1.14,0,.062,.062]],14),skin);
+  put(ellip(0,1.31,0,.198,.2,.185),skin);
+  /* short sandy hair with a messy little fringe */
+  put(ellip(0,1.425,-.025,.208,.115,.2),hair);put(ellip(0,1.36,-.075,.202,.145,.135),hair);
+  for(let i=0;i<7;i++)put(ellip(-.135+i*.045,1.452-(i%2)*.014-Math.abs(i-3)*.007,.14-Math.abs(i-3)*.008,.028,.036,.038),hair);
+  for(const s of[-1,1]){
+    put(ellip(s*.196,1.3,0,.035,.05,.03),skin);
+    put(ellip(s*.07,1.315,.172,.032,.034,.016),lam('#ffffff'));put(ellip(s*.07,1.314,.186,.019,.022,.008),lam('#6f8fa8'));put(ellip(s*.07,1.314,.193,.009,.011,.004),dark);
+    put(ellip(s*.072,1.366,.174,.04,.008,.012),hair);
+    put(ellip(s*.115,1.255,.145,.04,.028,.022),lam('#eea392'));
+  }
+  put(ellip(0,1.268,.19,.022,.022,.022),skin);
+  const grin=new T.TorusGeometry(.055,.009,6,16,Math.PI);grin.rotateZ(Math.PI);grin.translate(0,1.228,.175);put(grin,lam('#a8443f'));
+  const limb=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);b.body.add(g);return g};
+  const legs=[];
+  for(const s of[-1,1]){const g=limb(s*.09,.62,0);
+    put(loft([[0,.02,0,.09,.095],[0,-.28,0,.073,.078],[0,-.54,0,.058,.062]],14),pj,g);
+    for(let i=0;i<9;i++){const a=i*2.4+s,y=-.07-i*.052,r=.086-i*.0034;put(ellip(Math.sin(a)*r,y,Math.cos(a)*r,.017,.017,.017),spot,g)} /* pyjama pattern */
+    put(ellip(0,-.57,.035,.07,.05,.11),sock,g);legs.push(g)}
+  for(const s of[-1,1]){const g=limb(s*.235,.98,0);g.rotation.z=s*.13;
+    put(loft([[0,.02,0,.07,.07],[0,-.18,0,.055,.055],[0,-.37,0,.043,.043]],12),shirt,g);
+    put(ellip(0,-.41,0,.045,.052,.042),skin,g);legs.push(g)}
+  /* his apple sack, which fills up */
+  const bag=new T.Group();bag.position.set(0,.8,-.23);b.body.add(bag);
+  put(ellip(0,0,0,.18,.2,.13),sack,bag);
+  for(let i=0;i<5;i++)put(ellip(-.1+i*.05,.18+(i%2)*.035,0,.05,.05,.05),lam('#d3201f'),bag);
+  return{legs,bag};
+}
+const JACK_SAYS=['Can I have an Xbox voucher?','I got loads of apples!','Is it nearly voucher time?','Susan keeps shouting at me','Pickle ate my crisps','Watch this! ...did you see?','I am basically a professional picker','Five more apples then a break','That duck has a HAT','I need V for my game. Please?'];
+const bagCap=()=>(D.rate*.5+D.perPick*.8)*180;
+function updateJack(c,dt){
+  if(S.vouchers<MAXV){S.voucherT+=dt;if(S.voucherT>=VOUCHER_EVERY){S.voucherT=0;S.vouchers++;toast('You earned an Xbox voucher for Jack')}}
+  c.boost=Math.max(0,(c.boost||0)-dt);
+  const full=S.bag>=bagCap()*.98;
+  if(!full)S.bag=Math.min(bagCap(),S.bag+(D.rate*.5+D.perPick*.8)*(c.boost>0?2:1)*dt);
+  const dist=Math.hypot(c.x-me.x,c.z-me.z);
+  let moved=0;c.y=0;c.body.rotation.set(0,0,0);
+  const face=()=>{const want=Math.atan2(me.x-c.x,me.z-c.z);c.dir+=Math.atan2(Math.sin(want-c.dir),Math.cos(want-c.dir))*Math.min(1,dt*5)};
+  if(full&&S.vouchers>0){ /* comes to find you */
+    if(dist>3.4){c.tx=me.x-Math.sin(me.yaw)*3-Math.cos(me.yaw)*1.4;c.tz=me.z-Math.cos(me.yaw)*3+Math.sin(me.yaw)*1.4;moved=wander(c,dt,5)}else face();
+  }else if(dist<3.5)face();
+  else{ /* goes from tree to tree picking */
+    if(!c.tree||(c.stay-=dt)<=0){const near=TREES.slice(0,14);c.tree=any(near);c.stay=rnd(7,13)}
+    const gx=c.tree.x+.2,gz=c.tree.z+1.25;
+    if(Math.hypot(gx-c.x,gz-c.z)>.7){c.tx=gx;c.tz=gz;moved=wander(c,dt,2.6)}
+    else{c.dir=Math.PI;c.y=Math.max(0,Math.sin(c.t*5))*.16;c.legs[3].rotation.x=-2.6+Math.sin(c.t*5)*.4} /* reaching up */
+  }
+  c.bag.scale.setScalar(.65+.6*Math.min(1,S.bag/bagCap()));
+  if((c.nextSay-=dt)<=0){say(c,full?any(['My bag is FULL!','Voucher time!','Trade? Trade? Trade?']):any(JACK_SAYS),2.8);c.nextSay=rnd(7,14)}
+  const b=$('jackbtn'),show=dist<8&&S.vouchers>0&&S.bag>=1;
+  if(b.hidden===show)b.hidden=!show;
+  if(show){const text=`Give Jack a voucher: +${fmt(S.bag)}`;if(b.textContent!==text)b.textContent=text}
+  return moved;
+}
+function giveVoucher(){
+  if(!jack)return;
+  if(S.vouchers<1){say(jack,'No voucher, no apples!',2.4);return toast(`Next voucher in ${Math.ceil(VOUCHER_EVERY-S.voucherT)}s. Golden apples give one too`)}
+  if(S.bag<1)return say(jack,'My bag is empty, hang on',2.4);
+  const got=S.bag*mult();S.bag=0;S.vouchers--;S.trades++;gain(S,got);me.reach=1;jack.boost=30;jack.wild=1.2;
+  say(jack,any(['YESSS! XBOX!','No way!! Thank you!','BEST DAY EVER','I will pick TWICE as fast','Deal! Pleasure doing business']),3);chime();
+  toast(`Jack traded you ${fmt(got)} apples`);$('jackbtn').hidden=true;save();
+}
 function spawnCritters(){
   critters.length=0;
   for(const g of catGeo.splice(0))g.dispose();
   const add=(kind,x,z)=>{
     const k=KINDS[kind],b=beast();let parts;
-    if(kind==='pickle'||kind==='susan')parts=makeCat(b,kind);else parts={legs:k.make(b)};
+    if(kind==='jack')parts=makeJack(b);else if(kind==='pickle'||kind==='susan')parts=makeCat(b,kind);else parts={legs:k.make(b)};
     b.root.position.set(x,0,z);scene.add(b.root);
-    const c={kind,k,root:b.root,body:b.body,legs:parts.legs,tail:parts.tail,mouth:parts.mouth,x,z,y:0,tx:x,tz:z,dir:rnd(0,6.3),t:rnd(0,20),say:'',sayT:0,nextSay:rnd(4,20),wild:0,mode:'',modeT:0,pos:new T.Vector3()};
+    const c={kind,k,root:b.root,body:b.body,legs:parts.legs,bag:parts.bag,tail:parts.tail,mouth:parts.mouth,x,z,y:0,tx:x,tz:z,dir:rnd(0,6.3),t:rnd(0,20),say:'',sayT:0,nextSay:rnd(4,20),wild:0,mode:'',modeT:0,pos:new T.Vector3()};
     critters.push(c);return c;
   };
   Object.keys(KINDS).forEach((kind,i)=>{const n=kind==='chicken'?3:kind==='duck'||kind==='pig'?2:1;
@@ -1083,6 +1166,7 @@ function spawnCritters(){
   pickle=add('pickle',.3,1.9);pickle.k={name:'Pickle',says:PICKLE_SAYS,speed:4};
   pickle.root.scale.setScalar(1.25);setMode(pickle,'sit',4);
   susan=add('susan',-1,1.4);susan.k={name:'Susan',says:SUSAN_SAYS,speed:6};susan.root.scale.setScalar(1.18);susan.nextSay=.6;
+  jack=add('jack',-2.4,1.2);jack.k={name:'Jack',says:JACK_SAYS,speed:2.6};jack.nextSay=4;$('jackbtn').hidden=true;
 }
 
 const say=(c,text,secs)=>{c.say=text;c.sayT=secs||2.4};
@@ -1109,11 +1193,28 @@ function setMode(c,mode,secs){
   if(mode==='spin'){say(c,'WHO IS FOLLOWING ME',2.4)}
   if(mode==='sit'){say(c,any(PICKLE_SAYS),2.6)}
 }
+const SUSAN_FED=['A tribute. Correct.','Salmon? For ME? Obviously','Serve me another','The queen is pleased. Briefly','Pickle gets none of this','Finally, the staff deliver','On a gold plate next time'];
 function feed(c){
-  if(c.mode!=='beg')return false;
-  S.treats++;me.reach=1;const got=(D.rate*12+D.perPick*20)*mult();gain(S,got);
-  c.hunger=rnd(30,55);setMode(c,'flip',3);say(c,any(['NOM NOM NOM','TREATS!!!','acceptable. MORE LATER','*inhales it*','best human. today.']),2.6);meow();
-  toast(`Pickle got a treat and paid you ${fmt(got)} apples`);return true;
+  const beg=c===pickle&&c.mode==='beg';
+  if(S.snacks<1){say(c,c===susan?'No treats? GUARDS!':'WHERE ARE THE TREATS',2.4);catMeow(c);toast('No treats left. Look for the orange fish in the grass');return false}
+  S.snacks--;me.reach=1;const got=(beg?D.rate*12+D.perPick*20:D.rate*5+D.perPick*8)*mult();gain(S,got);
+  if(c===pickle){S.treats++;c.hunger=rnd(30,55);setMode(c,'flip',3);say(c,any(['NOM NOM NOM','TREATS!!!','acceptable. MORE LATER','*inhales it*','best human. today.']),2.6)}
+  else{S.susan++;c.petAt=c.t;susanSay(c,any(SUSAN_FED))}
+  c.fedAt=c.t;catMeow(c);toast(`${c===susan?'Susan':'Pickle'} got a treat and paid you ${fmt(got)} apples`);return true;
+}
+/* who is the Give treat button for? a begging Pickle first, then whichever cat is closest */
+function treatTarget(){
+  if(!pickle)return null;
+  if(pickle.mode==='beg')return pickle;
+  if(S.snacks<1)return null;
+  const near=[pickle,susan].filter(c=>Math.hypot(c.x-me.x,c.z-me.z)<6.5&&c.t-(c.fedAt===undefined?-99:c.fedAt)>6);
+  return near.sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0]||null;
+}
+function giveTreat(){const c=treatTarget();if(c)feed(c)}
+function treatButton(){
+  const c=treatTarget(),b=$('treat');
+  if(b.hidden!==!c)b.hidden=!c;
+  if(c){const text=S.snacks?`Treat ${c===susan?'Susan':'Pickle'} (${S.snacks})`:'Find a treat!';if(b.textContent!==text)b.textContent=text}
 }
 function nextMood(c){
   const far=Math.hypot(c.x-me.x,c.z-me.z)>16;
@@ -1131,7 +1232,6 @@ function updatePickle(c,dt){
   c.modeT-=dt;let moved=0;const calm=reduced?.5:1;
   if(c.hunger===undefined)c.hunger=14;
   if(c.mode!=='beg'&&(c.hunger-=dt)<=0){c.leap=0;setMode(c,'beg',15);c.shout=0}
-  $('treat').hidden=c.mode!=='beg';
   if(c.mode==='beg'){ /* plants himself in front of you and yells */
     const gx=me.x-Math.sin(me.yaw)*3,gz=me.z-Math.cos(me.yaw)*3;
     if(Math.hypot(c.x-gx,c.z-gz)>.8){c.tx=gx;c.tz=gz;moved=wander(c,dt,13)}
@@ -1156,11 +1256,13 @@ function updatePickle(c,dt){
 }
 
 function updateCritters(dt){
+  treatButton();
   for(const c of critters){
     c.t+=dt;c.sayT-=dt;c.wild=Math.max(0,c.wild-dt);
     const k=c.k;let moved=0;
     if(c===pickle)moved=updatePickle(c,dt);
     else if(c===susan)moved=updateSusan(c,dt);
+    else if(c===jack){c.legs.forEach(l=>l.rotation.x=0);moved=updateJack(c,dt)}
     else{
       moved=wander(c,dt,k.speed*(c.wild>0?2.5:1));
       c.y=0;
@@ -1181,7 +1283,7 @@ function updateCritters(dt){
       c.mouth.scale.y=.004+Math.sin(Math.min(1,c.meowT/.6)*3.14)*.026;
     }
     const swing=moved>0?Math.sin(c.t*(c===pickle||c===susan?22:12))*.7:0;
-    c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?swing:-swing));
+    if(c!==jack||moved>0)c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?swing:-swing));
     if(c.tail){c.tail.rotation.z=Math.sin(c.t*(c.mode==='sit'?3:11))*.6;c.tail.rotation.x=-.3+Math.sin(c.t*5)*.2}
     c.root.position.set(c.x,c.y,c.z);c.root.rotation.y=c.dir+(k.back?Math.PI:0);
     c.pos.set(c.x,c.y+.65,c.z);
@@ -1190,7 +1292,8 @@ function updateCritters(dt){
 
 function poke(c){
   me.reach=1;
-  if(c===pickle&&feed(c))return;
+  if(c===jack)return giveVoucher();
+  if(c===pickle&&c.mode==='beg'){feed(c);return}
   if(c===susan){
     S.susan++;susanMeow();c.petAt=c.t;susanSay(c,any(SUSAN_PETTED));
   }else if(c===pickle){
@@ -1209,11 +1312,11 @@ function pokeRay(r){
 function drawCritterTalk(label){
   const taken=[];
   for(const c of critters){
-    const isP=c===pickle||c===susan,d=Math.hypot(c.x-me.x,c.z-me.z);
+    const isP=c===pickle||c===susan||c===jack,d=Math.hypot(c.x-me.x,c.z-me.z);
     if(d>(isP?40:16))continue;
-    tmp=tmp||V();tmp.set(c.x,c.y+(c.kind==='sheep'?2.9:c.kind==='cow'?2.3:isP?1.4:1.6),c.z);
+    tmp=tmp||V();tmp.set(c.x,c.y+(c.kind==='sheep'?2.9:c.kind==='cow'?2.3:c===jack?1.85:isP?1.4:1.6),c.z);
     const q=screen(tmp);if(!q.on)continue;
-    if(isP)label(c.k.name,q.x,q.y,16,c===susan?'#ffb3d9':'#b6ff6a');
+    if(isP)label(c===jack?`Jack · ${S.vouchers} voucher${S.vouchers===1?'':'s'}`:c.k.name,q.x,q.y,16,c===susan?'#ffb3d9':c===jack?'#9fd8ff':'#b6ff6a');
     if(c.sayT>0){
       ctx.font=`${isP?15:13}px "Lilita One",sans-serif`;const w=ctx.measureText(c.say).width+18,x=Math.max(w/2+4,Math.min(W-w/2-4,q.x));
       let y=q.y-(isP?28:6);
@@ -1223,6 +1326,95 @@ function drawCritterTalk(label){
     }
   }
 }
+/* ---------- music: public-domain tunes played by a tiny synth ---------- */
+/* "note:length" in eighths; R is a rest */
+const TUNES=[
+ {name:'Country Gardens (English country garden)',bpm:118,
+  a:'F4:2 Bb4:2 Bb4:2 D5:2 C5:1.5 D5:.5 C5:1.5 Bb4:.5 A4:2 A4:1.5 Bb4:.5 C5:2 F4:2 G4:2 Bb4:2 A4:3 G4:1 F4:4',
+  b:'F5:1.5 G5:.5 F5:1.5 D5:.5 Eb5:2 C5:2 F5:1.5 Eb5:.5 F5:1.5 D5:.5 Eb5:2 C5:2 F5:2 F5:1.5 Eb5:.5 D5:2 G5:2 Eb5:3 D5:1 C5:2 A4:1.5 Bb4:.5 C5:2 F5:1.5 Eb5:.5 D5:2 D5:2 C5:1.5 D5:.5 C5:1.5 Bb4:.5 A4:2 A4:1.5 Bb4:.5 C5:2 F4:2 G4:2 Bb4:2 Bb4:3 C5:1 Bb4:4',
+  order:'aabab',bass:'Bb2 D3 F2 F2 F2 Eb3 F2 F2'},
+ {name:'Beethoven: Ode to Joy',bpm:108,order:'aa',
+  a:'B4:2 B4:2 C5:2 D5:2 D5:2 C5:2 B4:2 A4:2 G4:2 G4:2 A4:2 B4:2 B4:3 A4:1 A4:4 B4:2 B4:2 C5:2 D5:2 D5:2 C5:2 B4:2 A4:2 G4:2 G4:2 A4:2 B4:2 A4:3 G4:1 G4:4',
+  bass:'G2 D3 G2 D3 E3 C3 D3 G2'},
+ {name:'Bach book: Minuet in G',bpm:112,order:'aa',
+  a:'D5:2 G4:1 A4:1 B4:1 C5:1 D5:2 G4:2 G4:2 E5:2 C5:1 D5:1 E5:1 F#5:1 G5:2 G4:2 G4:2 C5:2 D5:1 C5:1 B4:1 A4:1 B4:2 C5:1 B4:1 A4:1 G4:1 F#4:2 G4:1 A4:1 B4:1 G4:1 A4:6',
+  bass:'G2 B2 C3 B2 A2 G2 D3 D3',beats:6},
+ {name:'Beethoven: Für Elise',bpm:132,order:'aa',
+  a:'E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4:3 C4:1 E4:1 A4:1 B4:3 E4:1 G#4:1 B4:1 C5:3 E4:1 E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4:3 C4:1 E4:1 A4:1 B4:3 E4:1 C5:1 B4:1 A4:4',
+  bass:'A2 E2 A2 A2 E2 A2',beats:6,lead:2},
+ {name:'Mozart: Eine kleine Nachtmusik',bpm:126,order:'aa',
+  a:'G5:2 R:1 D5:1 G5:2 R:1 D5:1 G5:1 D5:1 G5:1 B5:1 D6:2 R:2 C6:2 R:1 A5:1 C6:2 R:1 A5:1 C6:1 A5:1 F#5:1 A5:1 D5:2 R:2',
+  bass:'G2 G2 D3 D3'},
+ {name:'Greensleeves',bpm:96,order:'aa',
+  a:'A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:2 A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:1.5 B4:.5 A4:1 G#4:1.5 F#4:.5 G#4:1 A4:3 A4:3',
+  bass:'A2 A2 G2 G2 A2 E2 E2 A2 A2 G2 G2 A2 E2 A2',beats:6,pickup:1},
+];
+const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const hz=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return 440*Math.pow(2,(SEMI[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+(+m[3]+1)*12-69)/12)};
+function buildTune(t){
+  const ev=[];let at=0;
+  for(const part of t.order)for(const tok of t[part].split(' ')){const[n,l]=tok.split(':');if(n!=='R')ev.push({at,len:+l,f:hz(n),v:1});at+=+l}
+  const bass=t.bass.split(' '),beats=t.beats||8;
+  for(let i=0,b=t.pickup||0;b<at-.5;b+=beats,i++){const f=hz(bass[i%bass.length]);
+    ev.push({at:b,len:beats*.45,f:f*2,v:.55},{at:b+beats/2,len:beats*.4,f:f*2*(beats===6?1.25:1.5),v:.35})}
+  return{events:ev.sort((a,b)=>a.at-b.at),total:at,eighth:30/t.bpm};
+}
+const music={bus:null,i:0,tune:null,n:0,t0:0};
+function musicNote(e,when,len){
+  const o=ac.createOscillator(),g=ac.createGain(),bass=e.v<1;
+  o.type=bass?'sine':'triangle';o.frequency.value=e.f;
+  g.gain.setValueAtTime(.001,when);g.gain.linearRampToValueAtTime(.075*e.v,when+.015);
+  g.gain.exponentialRampToValueAtTime(.001,when+Math.max(.12,len*1.05));
+  o.connect(g).connect(music.bus);o.start(when);o.stop(when+Math.max(.14,len*1.1));
+}
+function musicStop(){if(music.bus){music.bus.disconnect();music.bus=null}music.tune=null}
+function musicNext(){musicStop();music.i=(music.i+1)%TUNES.length;musicTick()}
+function musicTick(){
+  if(!S||!ac||ac.state!=='running'||!S.music||!S.sound||document.hidden){if(music.bus)musicStop();return}
+  if(!music.tune){
+    music.tune=buildTune(TUNES[music.i]);music.n=0;music.t0=ac.currentTime+.25;music.bus=ac.createGain();music.bus.connect(ac.destination);
+    toast('♪ '+TUNES[music.i].name);
+  }
+  const u=music.tune,soon=ac.currentTime+.6;
+  while(music.n<u.events.length){const e=u.events[music.n],when=music.t0+e.at*u.eighth;
+    if(when>soon)return;music.n++;if(when>=ac.currentTime-.05)musicNote(e,Math.max(when,ac.currentTime),e.len*u.eighth)}
+  if(ac.currentTime>music.t0+u.total*u.eighth+1.5){music.tune=null;music.bus.disconnect();music.bus=null;music.i=(music.i+1)%TUNES.length}
+}
+setInterval(musicTick,120);
+
+/* ---------- treats lying about the orchard, waiting to be found ---------- */
+const MAXSNACKS=20, MAXDROPS=6;
+const drops=[];let dropT=0;
+function dropTreat(x,z){
+  if(!drops.mat){drops.mat=new T.MeshLambertMaterial({color:'#ff9f5a',emissive:'#7a2f10'});drops.eye=new T.MeshBasicMaterial({color:'#2b2118'})}
+  const g=geometries(),m=new T.Group();
+  mesh(g.ball,drops.mat,0,0,0,.2,.12,.07,m);
+  mesh(g.cone,drops.mat,-.24,0,0,.11,.17,.04,m).rotation.z=-1.5708;
+  mesh(g.ball,drops.eye,.11,.03,.06,.025,.025,.025,m);
+  m.position.set(x,.45,z);scene.add(m);drops.push({m,t:rnd(0,6)});
+}
+function scatterTreat(near){
+  for(let i=0;i<20;i++){const a=near?me.yaw+Math.PI+rnd(-.6,.6):rnd(0,6.3),d=near?rnd(5,9):rnd(5,20);
+    const x=me.x+Math.sin(a)*d,z=me.z+Math.cos(a)*d;
+    if(Math.hypot(x,z)<FENCE-2&&!TREES.some(t=>Math.hypot(t.x-x,t.z-z)<1.3))return dropTreat(x,z)}
+}
+function clearTreats(){for(const d of drops)scene.remove(d.m);drops.length=0;dropT=8;for(let i=0;i<3;i++)scatterTreat(i<2)}
+function takeTreat(d){
+  const i=drops.indexOf(d);if(i<0)return false;
+  if(S.snacks>=MAXSNACKS){if(!d.moaned){d.moaned=1;toast('Your pockets are full of treats. Feed a cat')}return false}
+  scene.remove(d.m);drops.splice(i,1);S.snacks++;tone(660,.12,'triangle',.08,1.8);
+  toast(`You found a cat treat! You have ${S.snacks}`);return true;
+}
+function updateTreats(dt){
+  if((dropT-=dt)<=0){dropT=rnd(14,26);
+    for(let i=drops.length-1;i>=0;i--)if(Math.hypot(drops[i].m.position.x-me.x,drops[i].m.position.z-me.z)>26){scene.remove(drops[i].m);drops.splice(i,1)}
+    if(drops.length<MAXDROPS)scatterTreat()}
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i],p=d.m.position;d.t+=dt;
+    p.y=.45+Math.sin(d.t*3)*.08;d.m.rotation.y=d.t*1.8;
+    if(Math.hypot(p.x-me.x,p.z-me.z)<1.1)takeTreat(d)}
+}
+function pokeTreat(r){const d=drops.find(d=>hits(r,d.m.position,.45));return d?takeTreat(d):false}
+
 
 /* ---------- interface ---------- */
 let toastTimer;
@@ -1353,6 +1545,7 @@ function showMenu(){
   $('code').value=btoa(JSON.stringify(S));
 }
 $('menu').onclick=showMenu;
+$('mus').onclick=()=>{S.music=!(S.music&&S.sound);if(S.music&&!S.sound){S.sound=true;setText($('snd'),'Sound on')}if(S.music)music.i=0;else musicStop();setText($('mus'),S.music?'Music on':'Music off');save()};
 $('snd').onclick=()=>{S.sound=!S.sound;setText($('snd'),S.sound?'Sound on':'Sound off');save()};
 
 /* ---------- loop ---------- */
@@ -1377,6 +1570,7 @@ function frame(now){
 function start(state){
   S=state;D=derive(S);uKey=oKey=tKey='';gold=boom=null;frenzy=stun=0;parts.length=floats.length=0;clearSlots();resetView();
   setText($('snd'),S.sound?'Sound on':'Sound off');
+  if(S.music===undefined)S.music=true;setText($('mus'),S.music?'Music on':'Music off');
   buildScene();resize();save();refresh();
 }
 const saved=load();
