@@ -43,7 +43,7 @@ canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #pick.down{translate:0 3px;box-shadow:0 1px 0 #0005;background:#b8241e}
 #view{right:10px;top:10px;background:#0f2a21dd;border-radius:10px;padding:9px 13px;font:400 15px var(--disp)}
 .touch #stick{display:grid}.touch #pick,.touch #view{display:block}.touch #help{display:none}
-#app.big #shop{display:none}
+#app.big #shop,#app.big #bshop{display:none}
 #app.big main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 @media (max-height:520px){
  #app{gap:6px;padding-block:6px}
@@ -71,7 +71,7 @@ dialog:not([open]){display:none}dialog[open]{position:fixed;top:8%;margin-inline
 .buff{background:var(--sun);color:var(--ink);border-radius:9px;padding:4px 10px;font-size:12px}
 #toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--crate);color:var(--ink);border-radius:10px;padding:8px 14px;text-align:center;pointer-events:none;transition:opacity .25s,translate .25s}
 #toast.off{opacity:0;translate:0 -10px}
-#shop{min-height:0;display:flex;flex-direction:column;background:var(--leaf);border-radius:16px;overflow:hidden}
+#shop,#bshop{min-height:0;display:flex;flex-direction:column;background:var(--leaf);border-radius:16px;overflow:hidden}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;background:#0f2a21}
 nav button{font:400 14px var(--disp);padding:9px 2px 6px;border-radius:9px;color:var(--mint);position:relative}
 nav button[aria-selected="true"]{background:var(--crate);color:var(--ink)}
@@ -97,6 +97,16 @@ nav .dot{position:absolute;top:-4px;right:-1px;min-width:17px;border-radius:9px;
 .trophy em{width:26px;height:26px;border-radius:50%;background:#0006}
 .trophy.got em{background:radial-gradient(circle at 35% 30%,#ffe9a0,var(--sun) 55%,#b97f0c)}
 .trophy small{display:block;font-size:11.5px;color:var(--mint)}
+#bhud{position:absolute;left:10px;top:10px;z-index:2;background:#0f2a21cc;border-radius:10px;padding:7px 10px;width:min(250px,55%);pointer-events:none;font-variant-numeric:tabular-nums}
+#bhud strong{display:block;font:400 15px var(--disp);color:var(--sun)}
+#bhud span{font-size:12px}
+.dining .badge,.dining #buffs{display:none}
+.touch.dining #toast,.touch .dining #toast{top:70px}
+#gobuffet{position:absolute;right:10px;top:10px;z-index:3;background:#c9342b;color:#fff;border-radius:10px;padding:8px 13px;font:400 15px var(--disp);box-shadow:0 3px 0 #0005}
+#buffs{top:56px}.touch #buffs{top:46px}
+.touch #gobuffet{left:6px;right:auto;top:6px;padding:7px 11px;font-size:14px}
+.dining #gobuffet,.dining #help{display:none}
+.item .food{font-size:30px;text-align:center}
 dialog{background:var(--crate);color:var(--ink);border:0;border-radius:16px;padding:18px;width:min(440px,calc(100% - 32px))}
 dialog::backdrop{background:#000a}
 dialog h2{font:400 26px var(--disp);margin:0 0 8px}
@@ -157,6 +167,8 @@ addEventListener('error',function(v){if(v.message&&v.message!=='Script error.')s
    <div id="nogl" hidden>This browser can't draw the 3D orchard. Your helpers still work, so you can keep playing from the shop, or open the game in another browser.</div>
    <div class="badge"><strong id="oname"></strong><span id="ohint">Click or swipe the apples</span></div>
    <div id="buffs"></div>
+   <button id="gobuffet">🍴 Buffet</button>
+   <div id="bhud" hidden><strong id="beaten"></strong><div class="bar"><i id="bbar"></i></div><span id="bcrumbs"></span></div>
    <div id="toast" class="off" role="status"></div>
   </div>
   <section id="shop">
@@ -170,6 +182,10 @@ addEventListener('error',function(v){if(v.message&&v.message!=='Script error.')s
    <div class="pane" id="p-upgrades" hidden><div id="ulist"></div><div class="note" id="unote"></div></div>
    <div class="pane" id="p-orchards" hidden></div>
    <div class="pane" id="p-trophies" hidden></div>
+  </section>
+  <section id="bshop" aria-label="Buffet shop" hidden>
+   <nav><button data-b="eaters" aria-selected="true">Eaters</button><button data-b="upgrades" aria-selected="false">Skills</button><button data-b="stats" aria-selected="false">Stats</button><button id="bleave">Leave</button></nav>
+   <div class="pane" id="blist"></div>
   </section>
  </main>
 </div>
@@ -315,6 +331,7 @@ function sanitize(o){
   if(!o||typeof o!=='object'||o.v!==1||!Number.isFinite(o.total)) return null;
   const s=newState();
   for(const k of ['apples','total','picks','golds','defused','pets','susan','treats','snacks','vouchers','voucherT','bag','trades','played','won','last']) if(Number.isFinite(o[k])&&o[k]>=0) s[k]=o[k];
+  s.buffet=cleanBuffet(o.buffet);
   s.orchard=Math.min(5,Math.max(0,o.orchard|0)); s.sound=o.sound!==false; s.music=o.music!==false;
   HELPERS.forEach(h=>{const n=o.helpers&&o.helpers[h.id]; if(Number.isFinite(n))s.helpers[h.id]=Math.max(0,n|0)});
   for(const id in o.upgrades||{}) if(Object.prototype.hasOwnProperty.call(UPGRADE_BY_ID,id)) s.upgrades[id]=1;
@@ -413,7 +430,7 @@ const RAD=1.55, MID=2.45, FENCE=42, MAXAPPLES=1400;
 const TREES=[{x:0,z:-1.4},{x:-3.9,z:.4},{x:3.9,z:.4}];
 for(let ix=-5;ix<=5;ix++)for(let iz=-5;iz<=5;iz++){
   const x=ix*7.4+((iz&1)?1.8:-1.8),z=iz*7.4-1.4,d=Math.hypot(x,z);
-  if(d<FENCE-4&&Math.hypot(x,z-2)>8.5)TREES.push({x,z});
+  if(d<FENCE-4&&Math.hypot(x,z-2)>8.5&&Math.hypot(x-8,z+7)>5.5)TREES.push({x,z});
 }
 let appleInst=null, nextRun=0;
 
@@ -502,6 +519,7 @@ function buildScene(){
     for(const y of[.4,.72])rails.push([Math.cos(b)*FENCE,y,Math.sin(b)*FENCE,.06,.09,6.283*FENCE/N,0,-b])}
   const wood=lam('#b98a4e');inst(g.box,wood,posts);inst(g.box,wood,rails);
 
+  buffetBuilding();
   appleInst=[[g.apple,appleMat],[g.stem,stemMat],[g.leaf,leafMat]].map(([geo,mat])=>{const m=new T.InstancedMesh(geo,mat,MAXAPPLES);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.count=0;world.add(m);return m});
   /* where the stem and leaf sit on an apple */
   appleParts=[new T.Matrix4(),null,null];
@@ -616,12 +634,15 @@ function pickSlot(s){
 }
 function pickRay(r){
   if(!renderer)return false;
+  if(inside)return buffetPick(r);
+  {const door=new T.Vector3(doorAt.x,1.3,doorAt.z);if(hits(r,door,1.1)&&r.origin.distanceTo(door)<14){enterBuffet();return true}}
   if(gold&&hits(r,goldMesh.position,.75)){catchGold();return true}
   if(boom&&hits(r,boom.p,.45)){tapBoom();return true}
   const got=sweep(r);
   return got||pokeTreat(r)||pokeRay(r);
 }
 function sweep(r){
+  if(inside){const p=pileAt(r);if(p)bite(p);return !!p}
   let got=false;const rad=.27+(D.reach-26)*.022;
   if(gold&&hits(r,goldMesh.position,.6)){catchGold();got=true}
   /* one reach takes the apple you aim at, plus neighbours once your hand upgrades widen it */
@@ -720,7 +741,7 @@ if(matchMedia('(pointer:coarse)').matches)setTouch();
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')setTouch()},true);
 const ripeNear=()=>slots.filter(s=>s.g>=1&&s!==boom&&Math.hypot(s.p.x-me.x,s.p.z-me.z)<8.5);
 function tapAt(x,y){ /* generous: a near miss still picks */
-  if(pickRay(aimRay(x,y)))return;
+  if(pickRay(aimRay(x,y))||inside)return;
   let best=null,bd=56;
   for(const s of slots)if(s.g>=1&&s!==boom){const q=screen(s.p);if(!q.on)continue;const d=Math.hypot(q.x-x,q.y-y);if(d<bd&&s.p.distanceTo(camera.position)<11){bd=d;best=s}}
   if(best)pickSlot(best);
@@ -728,6 +749,7 @@ function tapAt(x,y){ /* generous: a near miss still picks */
 function autoPick(){
   if(!renderer||$('dlg').open)return;
   camera.updateMatrixWorld();
+  if(inside)return buffetAuto();
   if(boom&&screen(boom.p).on&&boom.p.distanceTo(camera.position)<11)return tapBoom();
   if(gold&&screen(goldMesh.position).on&&goldMesh.position.distanceTo(camera.position)<11)return catchGold();
   let best=null,bd=1e9;
@@ -775,6 +797,9 @@ function walk(dt){
   look(((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt,0,2.2);
   const len=Math.max(1,Math.hypot(fwd,side)),v=(keys.run?11:6)*dt/len,sin=Math.sin(me.yaw),cos=Math.cos(me.yaw);
   me.x+=(-sin*fwd+cos*side)*v;me.z+=(-cos*fwd-sin*side)*v;
+  if(inside){hallWalls();if((fwd||side)&&!reduced)me.bob+=dt*9;return}
+  if(Math.hypot(me.x-doorAt.x,me.z-doorAt.z)<.9)return enterBuffet();
+  {const dx=me.x-BDOOR.x,dz=me.z-BDOOR.z,q=Math.hypot(dx,dz);if(q<2.7){me.x=BDOOR.x+dx/(q||1)*2.7;me.z=BDOOR.z+dz/(q||1)*2.7}}
   for(const t of TREES){const dx=me.x-t.x,dz=me.z-t.z,d=Math.hypot(dx,dz);if(d<.75){me.x=t.x+dx/(d||1)*.75;me.z=t.z+dz/(d||1)*.75}}
   const d=Math.hypot(me.x,me.z);if(d>FENCE-.8){me.x*=(FENCE-.8)/d;me.z*=(FENCE-.8)/d}
   if((fwd||side)&&!reduced)me.bob+=dt*9;
@@ -782,6 +807,7 @@ function walk(dt){
 
 /* ---------- simulation ---------- */
 function update(dt){
+  if(inside)return buffetUpdate(dt);
   steer(dt);walk(dt);
   for(const s of slots)if(s.g<1)s.g=Math.min(1,s.g+dt/D.ripen*rnd(.7,1.3));
   if(frenzy>0)frenzy-=dt;if(stun>0)stun-=dt;else gain(S,D.rate*mult()*dt);
@@ -839,6 +865,7 @@ function draw(now){
   const t=now/1000;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   if(!renderer)return;
+  if(inside)return buffetDraw();
   const bob=Math.sin(me.bob)*.045;
   camera.position.set(me.x+rnd(-.08,.08)*shake,1.68+bob+rnd(-.08,.08)*shake,me.z);
   camera.rotation.set(me.pitch,me.yaw,0);
@@ -874,6 +901,7 @@ function draw(now){
   if(gold)pointTo(goldMesh.position,'#ffc93c','Gold');
   if(boom)pointTo(boom.p,'#ff7a4a','Boom');
   drawCritterTalk(label);
+  {const q=screen(new T.Vector3(BDOOR.x,5.1,BDOOR.z));if(q.on)label('Buffet: walk in!',q.x,q.y,W<600?14:17,'#ffe27a')}
   for(const d of drops){const p=d.m.position;if(Math.hypot(p.x-me.x,p.z-me.z)>7)continue;tmp=tmp||V();tmp.set(p.x,p.y+.35,p.z);const q=screen(tmp);if(q.on)label('Treat',q.x,q.y,14,'#ffc9a0')}
   for(const f of floats){ctx.globalAlpha=Math.min(1,f.t*2);label(f.text,f.x,f.y,f.big?28:18,f.col)}
   ctx.globalAlpha=1;
@@ -1099,7 +1127,7 @@ function catMeow(c){
   c=c||pickle;if(!c)return;c.meowT=.6; /* the mouth moves even with sound off */
   const d=Math.hypot(c.x-me.x,c.z-me.z),now=performance.now();
   if(!S.sound||!ac||d>18||now-lastVoice<550)return;lastVoice=now;
-  const t=ac.currentTime,len=rnd(.32,.7),base=(c===susan?rnd(620,760):rnd(430,560)),o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
+  const t=ac.currentTime,len=rnd(.32,.7),base=(c===susan||c.kind==='susan'?rnd(620,760):rnd(430,560)),o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
   o.type='sawtooth';o.frequency.setValueAtTime(base*.8,t);o.frequency.linearRampToValueAtTime(base*1.3,t+len*.35);o.frequency.exponentialRampToValueAtTime(base*.68,t+len);
   f.type='bandpass';f.Q.value=3.5;f.frequency.setValueAtTime(900,t);f.frequency.linearRampToValueAtTime(2100,t+len*.4);f.frequency.exponentialRampToValueAtTime(750,t+len);
   g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.2/(1+d*.12),t+.06);g.gain.exponentialRampToValueAtTime(.001,t+len);
@@ -1266,6 +1294,7 @@ function wander(c,dt,speed){
   const v=Math.min(d,speed*dt);c.x+=Math.sin(c.dir)*v;c.z+=Math.cos(c.dir)*v;return v;
 }
 function keepOut(c){
+  {const dx=c.x-BDOOR.x,dz=c.z-BDOOR.z,d=Math.hypot(dx,dz);if(d<3){c.x=BDOOR.x+dx/(d||1)*3;c.z=BDOOR.z+dz/(d||1)*3}}
   for(const t of TREES){const dx=c.x-t.x,dz=c.z-t.z,d=Math.hypot(dx,dz);if(d<.75){c.x=t.x+dx/(d||1)*.75;c.z=t.z+dz/(d||1)*.75}}
 }
 const nearestTree=(x,z)=>TREES.reduce((a,t)=>Math.hypot(t.x-x,t.z-z)<Math.hypot(a.x-x,a.z-z)?t:a);
@@ -1499,6 +1528,334 @@ function updateTreats(dt){
 }
 function pokeTreat(r){const d=drops.find(d=>hits(r,d.m.position,.45));return d?takeTreat(d):false}
 
+/* ---------- the all-you-can-eat world buffet ---------- */
+const PILE=6250;
+/* shapes: s sphere, c cylinder, k cone, b box, t ring, w wedge (triangle), a arch */
+const FOODS=[
+ ['Pizza','Italy',[['w','#f2c14e',0,.04,0,.2,.07,.2],['s','#b8321f',0,.09,.03,.045,.015,.045],['s','#b8321f',.05,.09,-.06,.035,.012,.035],['b','#d99a45',0,.05,-.11,.33,.08,.05]]],
+ ['Burgers','USA',[['s','#d9933f',0,.05,0,.16,.06,.16],['c','#5a2f1a',0,.11,0,.17,.05,.17],['c','#69b23c',0,.14,0,.19,.018,.19],['s','#e0a04c',0,.17,0,.17,.1,.17]]],
+ ['Doughnuts','Canada',[['t','#d99a52',0,.07,0,.12,.12,.12],['t','#ff7fb0',0,.1,0,.11,.11,.08]]],
+ ['Sushi','Japan',[['c','#f7f4ec',0,.08,0,.11,.14,.11],['c','#16261c',0,.07,0,.115,.1,.115],['s','#ff8a50',0,.17,0,.09,.035,.06]]],
+ ['Spaghetti','Italy',[['t','#f3d36a',0,.05,0,.14,.14,.1],['t','#e9c558',.02,.09,-.01,.1,.1,.1],['s','#8c3b22',0,.14,0,.07,.07,.07]]],
+ ['Cakes','France',[['c','#f4a6c0',0,.09,0,.16,.18,.16],['c','#fffaf0',0,.19,0,.165,.03,.165],['s','#d3201f',0,.23,0,.04,.04,.04]]],
+ ['Ice cream','Everywhere',[['k','#d9a35a',0,.11,0,.09,-.22,.09],['s','#ffd7e8',0,.26,0,.11,.1,.11],['s','#8a5a3a',0,.36,0,.075,.07,.075]]],
+ ['Chips','Britain',[['b','#d0342c',0,.07,0,.18,.14,.12],['b','#ffcf4a',-.04,.18,0,.03,.14,.03],['b','#ffd96a',.01,.2,.02,.03,.16,.03],['b','#ffc53a',.05,.17,-.02,.03,.13,.03]]],
+ ['Cheese','Switzerland',[['w','#ffd23f',0,.08,0,.21,.16,.21],['s','#c99b1c',.03,.165,0,.035,.012,.035]]],
+ ['Tacos','Mexico',[['a','#eebc4a',0,.02,0,.15,.15,.15],['s','#69b23c',0,.11,0,.11,.05,.05],['s','#c23b22',.05,.13,0,.045,.04,.04]]],
+ ['Pancakes','Netherlands',[['c','#d99a45',0,.03,0,.17,.04,.17],['c','#e6ad58',.01,.075,0,.16,.04,.16],['c','#d99a45',-.01,.12,0,.17,.04,.17],['b','#ffe680',0,.16,0,.08,.04,.08]]],
+ ['Croissants','France',[['a','#d8913a',0,.06,0,.13,.08,.3],['s','#e9a851',0,.18,0,.09,.06,.07]]],
+ ['Watermelon','Brazil',[['a','#2f8a3a',0,.02,0,.2,.2,.45],['s','#ff5266',0,.07,0,.15,.11,.04]]],
+ ['Dumplings','China',[['s','#f3e6c8',0,.07,0,.13,.08,.1],['s','#e6d3a8',0,.14,0,.07,.04,.05]]],
+ ['Sausage rolls','Britain',[['b','#d9933f',0,.07,0,.28,.13,.15],['s','#9a4a3a',.15,.07,0,.02,.055,.055],['s','#9a4a3a',-.15,.07,0,.02,.055,.055]]],
+ ['Cupcakes','Australia',[['c','#7a4a9a',0,.06,0,.1,.12,.1],['s','#fff0b8',0,.14,0,.13,.08,.13],['s','#2fd6b8',0,.22,0,.04,.04,.04]]],
+];
+const BUFFET_TOTAL=PILE*FOODS.length; /* 100,000 */
+const EATERS=[
+ ['hamster','🐹','Hungry Hamster',40,3],['goat','🐐','Greedy Goat',250,14],['dave','🧔','Uncle Dave',1200,55],
+ ['hoover','🌀','Turbo Hoover',5000,180],['nan','👵','Competitive Nan',15000,500]];
+const EATUPS=[
+ ['b1','🍴','Bigger bites','Each bite is twice as big',60,{bite:2}],['b2','😮','Open wider','Bites twice as big again',350,{bite:2}],
+ ['b3','🐍','Unhinged jaw','Bites doubled',1800,{bite:2}],['b4','🫃','Second stomach','Bites doubled',7000,{bite:2}],
+ ['b5','👖','Stretchy trousers','Bites doubled',22000,{bite:2}],
+ ['c1','🦷','Fast chewing','Hold to eat 30% faster',200,{chew:.7}],['c2','⚡','Turbo teeth','Hold to eat faster still',2500,{chew:.7}],
+ ['l1','🍀','Lucky crumbs','1 bite in 10 is a monster bite, 8 times bigger',500,{luck:.1}],
+ ['e1','🧻','Napkins for all','Your eaters munch 50% faster',900,{eat:1.5}],['e2','🔔','Dinner bell','Your eaters munch 60% faster',9000,{eat:1.6}],
+ ['g1','🥄','Golden spoon','50% more crumbs to spend',4000,{crumb:1.5}],
+];
+const freshBuffet=()=>({eaten:0,left:FOODS.map(()=>PILE),crumbs:0,total:0,cleared:0,eaters:{},up:{}});
+function cleanBuffet(o){
+  const s=freshBuffet();if(!o||typeof o!=='object')return s;
+  const num=v=>Number.isFinite(v)&&v>=0;
+  for(const k of['crumbs','total','cleared'])if(num(o[k]))s[k]=o[k];
+  if(Array.isArray(o.left))s.left=s.left.map((v,i)=>num(o.left[i])?Math.min(PILE,o.left[i]):v);
+  for(const e of EATERS)if(o.eaters&&num(o.eaters[e[0]]))s.eaters[e[0]]=o.eaters[e[0]]|0;
+  for(const u of EATUPS)if(o.up&&o.up[u[0]])s.up[u[0]]=1;
+  s.eaten=BUFFET_TOTAL-s.left.reduce((a,b)=>a+b,0);return s;
+}
+const bs=()=>S.buffet||(S.buffet=freshBuffet());
+function eatStats(){
+  const d={bite:10,chew:.3,luck:0,eat:1,crumb:1};
+  for(const u of EATUPS)if(bs().up[u[0]])for(const k in u[5]){if(k==='luck')d.luck+=u[5][k];else d[k]*=u[5][k]}
+  d.rate=EATERS.reduce((a,e)=>a+(bs().eaters[e[0]]||0)*e[4],0)*d.eat;return d;
+}
+const eaterCost=e=>Math.ceil(e[3]*Math.pow(1.18,bs().eaters[e[0]]||0));
+
+let inside=false,hall=null,piles=[],bcats=[],catStuff=[],back=null,biteT=0,restock=0,burpAt=0,lastNom=0;
+const BDOOR={x:8,z:-7}; /* where the buffet building stands in the orchard */
+const doorFace=Math.atan2(0-BDOOR.x,6.2-BDOOR.z), doorAt={x:BDOOR.x+Math.sin(doorFace)*2.9,z:BDOOR.z+Math.cos(doorFace)*2.9};
+
+function signTex(lines,bg,fg,w,h){
+  const [c,g]=mk(w,h);g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=fg;g.lineWidth=6;g.strokeRect(5,5,w-10,h-10);
+  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((t,i)=>{let px=h/(lines.length+.5);do{g.font=`${px}px "Lilita One",sans-serif`;px-=2}while(g.measureText(t).width>w-30&&px>10);g.fillText(t,w/2,h*(i+.75)/(lines.length+.5))});
+  return new T.CanvasTexture(c);
+}
+function sign(parent,lines,x,y,z,w,h,ry,bg,fg){
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:signTex(lines,bg||'#fff3d0',fg||'#8a1f18',512,Math.round(512*h/w))}));
+  m.position.set(x,y,z);m.rotation.y=ry||0;m.userData.own=1;parent.add(m);return m;
+}
+/* the building in the orchard */
+function buffetBuilding(){
+  const g=geometries(),b=new T.Group();b.position.set(BDOOR.x,0,BDOOR.z);b.rotation.y=doorFace;world.add(b);
+  const wall=lam('#f6d9a0'),red=lam('#c9342b'),wood=lam('#6b3f1d'),glass=lam('#bfe8ff',{emissive:'#35606f'});
+  mesh(g.box,wall,0,1.5,0,4.6,3,3.6,b);
+  const roof=mesh(new T.ConeGeometry(3.6,1.7,4),red,0,3.85,0,1,1,.85,b);roof.rotation.y=Math.PI/4;
+  mesh(g.box,wood,0,1.05,1.82,1.3,2.1,.08,b);mesh(g.ball,lam('#ffc93c'),.4,1,1.9,.07,.07,.07,b);
+  for(const s of[-1,1]){mesh(g.box,glass,s*1.55,1.4,1.82,.9,.9,.06,b);mesh(g.box,wood,s*1.55,1.4,1.85,.05,.9,.04,b)}
+  for(let i=0;i<9;i++)mesh(g.box,i%2?lam('#fffaf0'):red,-2+i*.5,2.32,2.05,.5,.12,.5,b).rotation.x=.35;
+  sign(b,['ALL YOU CAN EAT','WORLD BUFFET'],0,2.85,1.9,3.6,.85);
+}
+
+function foodGeo(k){
+  if(!foodGeo.all){const G3=geometries(),w=new T.CylinderGeometry(1,1,1,3);
+    foodGeo.all={s:G3.ball,c:new T.CylinderGeometry(1,1,1,14),k:G3.cone,b:G3.box,w,t:new T.TorusGeometry(.8,.42,8,18).rotateX(Math.PI/2),a:new T.TorusGeometry(.75,.3,8,16,Math.PI)}}
+  return foodGeo.all[k];
+}
+function buildHall(){
+  hall=new T.Scene();hall.background=new T.Color('#3a1f2b');
+  hall.add(new T.HemisphereLight('#fff6e6','#7a4a3a',.85));const l=new T.DirectionalLight('#fff0d0',.5);l.position.set(3,9,6);hall.add(l);
+  const room=new T.Group();hall.add(room);hall.userData.room=room;
+  const g=geometries();
+  const [c,ct]=mk(128,128);ct.fillStyle='#f3e2c0';ct.fillRect(0,0,128,128);ct.fillStyle='#b9463c';ct.fillRect(0,0,64,64);ct.fillRect(64,64,64,64);
+  const tile=new T.CanvasTexture(c);tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.repeat.set(11,12);
+  const floor=new T.Mesh(new T.PlaneGeometry(22,24),new T.MeshLambertMaterial({map:tile}));floor.rotation.x=-Math.PI/2;floor.position.z=-1;room.add(floor);
+  const wall=lam('#f2c879',{side:T.DoubleSide}),trim=lam('#8a2f24');
+  for(const[x,z,w,ry]of[[0,-13,22,0],[0,11,22,Math.PI],[-11,-1,24,Math.PI/2],[11,-1,24,-Math.PI/2]]){
+    const p=new T.Mesh(new T.PlaneGeometry(w,5),wall);p.position.set(x,2.5,z);p.rotation.y=ry;room.add(p);
+    mesh(g.box,trim,x,.5,z,ry%Math.PI===0?w:.12,1,ry%Math.PI===0?.12:w,room)}
+  sign(room,['ALL YOU CAN EAT','WORLD BUFFET'],0,3.6,-12.9,10,2);
+  sign(room,['EAT UP!'],-10.9,3.2,-4,5,1.3,Math.PI/2,'#21503f','#ffe27a');sign(room,['NO DOGGY BAGS'],10.9,3.2,-4,5,1.3,-Math.PI/2,'#21503f','#ffe27a');
+  /* the way back */
+  mesh(g.box,lam('#6b3f1d'),0,1.4,10.92,2.2,2.8,.1,room);mesh(g.ball,lam('#ffc93c'),-.75,1.3,10.8,.1,.1,.1,room);
+  sign(room,['EXIT','back to the apples'],0,3.55,10.85,3.4,1.2,Math.PI,'#2fa84f','#ffffff');
+  for(const x of[-5,5])for(const z of[-8,0,7]){mesh(g.tube,trim,x,4.6,z,.02,.8,.02,room);mesh(g.ball,new T.MeshBasicMaterial({color:'#ffe9a8'}),x,4.1,z,.35,.25,.35,room)}
+  /* sixteen tables, one great heap on each */
+  piles=FOODS.map((f,i)=>{
+    const x=-7.5+(i%4)*5,z=-9.6+Math.floor(i/4)*4.7,[name,land,parts]=f;
+    mesh(g.box,lam(i%2?'#fffaf0':'#d8e8ff'),x,.8,z,2.4,.12,1.8,room);mesh(g.box,lam('#b9463c'),x,.66,z,2.42,.18,1.82,room);
+    for(const sx of[-1,1])for(const sz of[-1,1])mesh(g.tube,lam('#6b3f1d'),x+sx*1.05,.36,z+sz*.75,.08,.72,.08,room);
+    sign(room,[name,land],x,.5,z+.93,1.5,.5);
+    const spots=[];
+    [[6,4],[5,3],[4,2],[3,1]].forEach(([nx,nz],lv)=>{for(let a=0;a<nx;a++)for(let b=0;b<nz;b++)spots.push([x+(a-(nx-1)/2)*.37+rnd(-.03,.03),.86+lv*.17,z+(b-(nz-1)/2)*.37+rnd(-.03,.03),rnd(-.6,.6)])});
+    const o=new T.Object3D();
+    const inst=parts.map(([k,col,px,py,pz,sx,sy,sz])=>{const m=new T.InstancedMesh(foodGeo(k),lam(col),spots.length);
+      spots.forEach((s,n)=>{const cs=Math.cos(s[3]),sn=Math.sin(s[3]);o.position.set(s[0]+px*cs+pz*sn,s[1]+py,s[2]-px*sn+pz*cs);o.rotation.set(0,s[3],0);o.scale.set(sx,sy,sz);o.updateMatrix();m.setMatrixAt(n,o.matrix)});
+      m.frustumCulled=false;room.add(m);return m});
+    return{i,x,z,name,land,inst,n:spots.length,p:new T.Vector3(x,1.2,z)};
+  });
+  showFood();
+}
+function showFood(){for(const p of piles){const n=Math.ceil(bs().left[p.i]/PILE*p.n);for(const m of p.inst)m.count=n}}
+
+/* ---------- sleepy cats ---------- */
+const NAPS=[[-9.6,-11.5,0],[9.6,-11.5,0],[0,-11.8,0],[-9.8,2,0],[9.8,6,0],[-5,-7,0],[5,-2.4,0],[0,2.6,0],[-5,7.5,0],[4.6,8.6,0],[-9.6,9.4,0],[0,-2.4,0],[-2.5,-7.3,0],[2.5,-.3,0]];
+function hallCat(kind){
+  const b=beast(),before=catGeo.length,parts=makeCat(b,kind);
+  catStuff.push(...catGeo.splice(before));
+  const fur=lam(kind==='pickle'?'#25232c':'#8a7254'),line=lam('#100c0a'),g=geometries(),lids=new T.Group();b.body.add(lids);
+  for(const s of[-1,1]){mesh(g.ball,fur,s*.064,.768,.578,.052,.042,.032,lids);mesh(g.box,line,s*.064,.762,.61,.07,.008,.008,lids)}
+  b.root.scale.setScalar(kind==='pickle'?1.25:1.18);hall.add(b.root);
+  const c={kind,name:kind==='pickle'?'Pickle':'Susan',root:b.root,body:b.body,legs:parts.legs,tail:parts.tail,mouth:parts.mouth,lids,x:0,z:0,y:0,dir:0,t:rnd(0,9),say:'',sayT:0,pos:new T.Vector3(),tx:0,tz:0,asleep:true,timer:0};
+  napSomewhere(c);return c;
+}
+function napSomewhere(c){
+  const taken=bcats.map(o=>o.x+','+o.z);let s;
+  c.bed=null;
+  if(Math.random()<.35){c.bed=any(piles.filter(p=>!bcats.some(o=>o!==c&&o.bed===p)));s=[c.bed.x,c.bed.z,1.3]} /* on top of the food, naturally */
+  else do{s=any(NAPS)}while(taken.includes(s[0]+','+s[1]));
+  c.x=s[0];c.z=s[1];c.y=s[2];c.dir=rnd(0,6.3);c.asleep=true;c.say='';c.sayT=0;
+}
+function pokeCat(c){
+  me.reach=1;c.meowT=.6;
+  if(c.asleep){
+    c.asleep=false;c.timer=rnd(14,24);c.y=0;c.bed=null;c.tx=c.x;c.tz=c.z;
+    say(c,c.name==='Susan'?any(['WHO DARES WAKE THE QUEEN','I was DREAMING of salmon','This had better be food','Rude. RUDE.']):any(['MRRRAOW?!','I was not asleep','is it dinner?','FOOD??']),2.6);catMeow(c);
+  }else{say(c,c.name==='Susan'?any(SUSAN_PETTED):any(['PURRRRRR','prrrt!','one bite. just one','*licks your plate*']),2);catMeow(c)}
+}
+function updateHallCat(c,dt){
+  c.t+=dt;c.sayT-=dt;c.meowT=Math.max(0,(c.meowT||0)-dt);
+  if(c.asleep&&c.bed)c.y=.82+.55*Math.sqrt(bs().left[c.bed.i]/PILE); /* sinks as the heap gets eaten */
+  let moved=0;c.body.rotation.set(0,0,0);let lift=c.y;
+  if(c.asleep){lift-=.34*c.root.scale.y;c.body.rotation.z=.07;c.body.scale.set(1,1+Math.sin(c.t*2)*.022,1)} /* curled into a loaf, paws tucked under */
+  else{
+    c.body.scale.setScalar(1);
+    if((c.timer-=dt)<=0){napSomewhere(c);return}
+    if(Math.hypot(c.tx-c.x,c.tz-c.z)<.5){c.tx=rnd(-9.5,9.5);c.tz=rnd(-11,9)}
+    else{const want=Math.atan2(c.tx-c.x,c.tz-c.z);c.dir=want;moved=Math.min(3.4*dt,Math.hypot(c.tx-c.x,c.tz-c.z));c.x+=Math.sin(want)*moved;c.z+=Math.cos(want)*moved;
+      for(const p of piles){const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz);if(d<1.5){c.x=p.x+dx/(d||1)*1.5;c.z=p.z+dz/(d||1)*1.5}}}
+    if(Math.random()<dt*.18){say(c,c.name==='Susan'?any(['Serve me the dumplings','This is MY buffet','Pickle, you have gravy on you','You eat like a goat','Attend me AFTER this']):any(['I ate a whole pizza','SUSHI!!','is the cheese free','no thoughts, only sausage','I licked all the cupcakes']),2.4);catMeow(c)}
+  }
+  c.lids.visible=c.asleep;for(const l of c.legs)l.visible=!c.asleep;if(c.mouth)c.mouth.scale.y=c.asleep?.004:.004+Math.sin(Math.min(1,c.meowT/.6)*3.14)*.026;
+  const swing=moved>0?Math.sin(c.t*18)*.7:0;c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?swing:-swing));
+  if(c.tail){c.tail.rotation.z=c.asleep?0:Math.sin(c.t*5)*.5;c.tail.rotation.x=c.asleep?-1.6:-.3;c.tail.rotation.y=c.asleep?1.1:0}
+  c.root.position.set(c.x,lift,c.z);c.root.rotation.y=c.dir;
+  c.pos.set(c.x,lift+.68,c.z);
+}
+
+/* ---------- noises ---------- */
+function syllable(when,pitch,len){
+  const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(pitch*1.25,when);o.frequency.exponentialRampToValueAtTime(pitch*.7,when+len);
+  f.type='lowpass';f.Q.value=9;f.frequency.setValueAtTime(260,when);f.frequency.exponentialRampToValueAtTime(1500,when+len*.45);f.frequency.exponentialRampToValueAtTime(240,when+len);
+  g.gain.setValueAtTime(.001,when);g.gain.linearRampToValueAtTime(.16,when+.02);g.gain.exponentialRampToValueAtTime(.001,when+len);
+  o.connect(f).connect(g).connect(ac.destination);o.start(when);o.stop(when+len);
+}
+function nom(){
+  const n=performance.now();if(!S.sound||!ac||n-lastNom<260)return;lastNom=n;
+  const t=ac.currentTime,p=rnd(150,290);syllable(t,p,.13);syllable(t+.13,p*rnd(.75,.95),.15);
+}
+function burp(){if(!S.sound||!ac)return;const t=ac.currentTime;syllable(t,95,.5);syllable(t+.08,70,.55)}
+
+/* ---------- eating ---------- */
+function consume(pile,amount){
+  const b=bs(),got=Math.min(b.left[pile.i],Math.round(amount));if(got<=0)return 0;
+  b.left[pile.i]-=got;b.eaten+=got;b.total+=got;b.crumbs+=got*eatStats().crumb;
+  const n=Math.ceil(b.left[pile.i]/PILE*pile.n);for(const m of pile.inst)m.count=n;
+  if(!b.left[pile.i]){toast(`You scoffed the lot: ${pile.name} all gone`);chime()}
+  if(b.total>=burpAt){if(burpAt){burp();floatText(W/2,H*.55,'BUUURP!','#ffe27a',true)}burpAt=b.total+Math.max(2500,eatStats().bite*60)}
+  if(b.eaten>=BUFFET_TOTAL&&!restock){
+    const prize=(D.rate*600+D.perPick*300)*mult();gain(S,prize);b.cleared++;restock=8;chime();burp();
+    toast(`You ate the WHOLE buffet! Prize: ${fmt(prize)} apples. Refilling...`);save();
+  }
+  return got;
+}
+function bite(pile){
+  if(biteT>.0&&!holding)return false;
+  if(biteT>0)return false;
+  const d=eatStats(),big=Math.random()<d.luck,got=consume(pile,d.bite*(big?8:1));
+  if(!got){return false}
+  biteT=.11;me.reach=1;nom();
+  const q=screen(pile.p),x=q.on?q.x:W/2,y=q.on?q.y:H/2;
+  floatText(x+rnd(-30,30),y-20,(big?'CHOMP! ':any(['nom ','nom nom ','om ']))+'+'+fmt(got),big?'#ffe27a':'#fffaf0',big);
+  burst(x,y,FOODS[pile.i][2][0][1],big?16:6);return true;
+}
+function pileAt(r){
+  let best=null,bd=1e9;
+  for(const p of piles)if(bs().left[p.i]>0&&hits(r,p.p,1.15)){const d=r.origin.distanceTo(p.p);if(d<bd){bd=d;best=p}}
+  return bd<7?best:null;
+}
+function buffetPick(r){
+  for(const c of bcats)if(hits(r,c.pos,.75)&&r.origin.distanceTo(c.pos)<12){pokeCat(c);return true}
+  const p=pileAt(r);if(p)return bite(p),true;
+  const door=tmpV(0,1.5,10.9);if(hits(r,door,1.3)&&r.origin.distanceTo(door)<9){leaveBuffet();return true}
+  return false;
+}
+const tmpV=(x,y,z)=>new T.Vector3(x,y,z);
+function buffetAuto(){ /* the Eat button: whatever is in front, else turn to the nearest heap */
+  const near=piles.filter(p=>bs().left[p.i]>0).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0];
+  if(!near)return;
+  const fx_=-Math.sin(me.yaw),fz=-Math.cos(me.yaw);
+  const ahead=piles.filter(p=>{const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);return bs().left[p.i]>0&&d<4.6&&(dx*fx_+dz*fz)/(d||1)>.72}).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0];
+  if(ahead)return void bite(ahead);
+  const dx=near.x-me.x,dz=near.z-me.z,d=Math.hypot(dx,dz);
+  if(d>4.2)return toast('Walk up to a food table to eat');
+  me.aim={yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(1.2-1.68,d)};bite(near);
+}
+
+/* ---------- coming and going ---------- */
+function enterBuffet(){
+  if(inside||!renderer)return;
+  if(!hall)buildHall();else showFood();
+  back={yaw:me.yaw};inside=true;holding=false;me.aim=null;
+  Object.assign(me,{x:0,z:8.4,yaw:0,pitch:-.12});
+  hall.add(camera);bcats=[];bcats.push(hallCat('pickle'));bcats.push(hallCat('susan'));
+  parts.length=floats.length=0;hallScreen(true);
+  toast('Welcome to the World Buffet. Eat everything!');
+}
+function leaveBuffet(quiet){
+  if(!inside)return;
+  inside=false;holding=false;me.aim=null;
+  for(const c of bcats){hall.remove(c.root);c.root.traverse(o=>{if(o.isMesh&&o.material)o.material.dispose()})}
+  bcats=[];for(const g of catStuff.splice(0))g.dispose();
+  scene.add(camera);
+  Object.assign(me,{x:doorAt.x+Math.sin(doorFace)*1.4,z:doorAt.z+Math.cos(doorFace)*1.4,yaw:doorFace+Math.PI,pitch:.05});
+  parts.length=floats.length=0;hallScreen(false);
+  if(!quiet){toast('Back to the apples');save()}
+}
+function hallScreen(on){
+  $('app').classList.toggle('dining',on);
+  $('shop').hidden=on;$('bshop').hidden=!on;$('bhud').hidden=!on;
+  $('treat').hidden=true;$('jackbtn').hidden=true;
+  $('pick').textContent=on?'Eat':'Pick';
+  if(on){bkey='';refreshBuffet()}
+}
+
+function buffetUpdate(dt){
+  steer(dt);walk(dt);
+  if(!inside)return;
+  gain(S,D.rate*mult()*dt);S.played+=dt;me.reach=Math.max(0,me.reach-dt*5);biteT=Math.max(0,biteT-dt);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.vy+=420*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t<=0)parts.splice(i,1)}
+  for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t-=dt*(f.big?.6:1.3);f.y-=40*dt;if(f.t<=0)floats.splice(i,1)}
+  const d=eatStats();
+  if(holding&&(buffetUpdate.wait=(buffetUpdate.wait||0)-dt)<=0){buffetUpdate.wait=d.chew;const p=pileAt(aimRay());if(p)bite(p)}
+  if(d.rate>0){ /* your eaters work their way through the biggest heap */
+    buffetUpdate.acc=(buffetUpdate.acc||0)+d.rate*dt;
+    if(buffetUpdate.acc>=1){const left=bs().left,i=left.indexOf(Math.max(...left));const n=Math.floor(buffetUpdate.acc);buffetUpdate.acc-=n;consume(piles[i],n)}
+  }
+  if(restock&&(restock-=dt)<=0){restock=0;bs().left=FOODS.map(()=>PILE);bs().eaten=0;showFood();toast('The buffet has been refilled')}
+  for(const c of bcats)updateHallCat(c,dt);
+  if(me.z>10.2&&Math.abs(me.x)<1.3)leaveBuffet();
+}
+/* keep the diner inside the room and out of the tables */
+function hallWalls(){
+  me.x=Math.max(-10.4,Math.min(10.4,me.x));me.z=Math.max(-12.4,Math.min(10.4,me.z));
+  for(const p of piles){const dx=me.x-p.x,dz=me.z-p.z,ox=1.55-Math.abs(dx),oz=1.25-Math.abs(dz);
+    if(ox>0&&oz>0){if(ox<oz)me.x=p.x+(dx<0?-1.55:1.55);else me.z=p.z+(dz<0?-1.25:1.25)}}
+}
+function buffetDraw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const bob=Math.sin(me.bob)*.045,phone=document.documentElement.classList.contains('touch');
+  camera.position.set(me.x,1.68+bob,me.z);camera.rotation.set(me.pitch,me.yaw,0);
+  const spread=Math.min(.46,.34*camera.aspect),reach=Math.sin(me.reach*3.14);
+  handL.visible=false;handR.scale.setScalar(phone?.62:.78);
+  handR.position.set(spread*(phone?1.12:1)-reach*spread*.9,-.33+reach*.24-(phone?.15:0),-.68-reach*.12);handR.rotation.set(.25+reach*.5,.18,0);
+  hands.visible=false;renderer.autoClear=true;renderer.render(hall,camera);
+  hands.visible=true;renderer.autoClear=false;renderer.clearDepth();
+  const keep=hall.background;hall.background=null;const hide=hall.children.filter(o=>o.visible&&o!==camera&&!o.isLight);hide.forEach(o=>o.visible=false);
+  renderer.render(hall,camera);hide.forEach(o=>o.visible=true);hall.background=keep;
+  for(const p of parts){ctx.globalAlpha=Math.min(1,p.t*2.5);circle(ctx,p.x,p.y,p.r,p.c)}
+  ctx.globalAlpha=1;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  const label=(text,x,y,size,col)=>{ctx.font=`${size}px "Lilita One",sans-serif`;ctx.lineWidth=4;ctx.strokeStyle='#2b2118';ctx.strokeText(text,x,y);ctx.fillStyle=col;ctx.fillText(text,x,y)};
+  camera.updateMatrixWorld();
+  const small=W<600||H<430;
+  for(const p of piles){if(Math.hypot(p.x-me.x,p.z-me.z)>(small?5:7.5))continue;const q=screen(tmpV(p.x,1.75,p.z));if(q.on)label(bs().left[p.i]?fmt(bs().left[p.i]):'all gone!',q.x,q.y,small?13:15,'#ffe9a8')}
+  for(const c of bcats){const q=screen(tmpV(c.pos.x,c.pos.y+(c.asleep?.6:.8),c.pos.z));if(!q.on||Math.hypot(c.x-me.x,c.z-me.z)>14)continue;
+    label(c.asleep?`${c.name} zzz`:c.name,q.x,q.y,15,c.kind==='susan'?'#ffb3d9':'#b6ff6a');
+    if(c.asleep&&Math.hypot(c.x-me.x,c.z-me.z)<6)label('tap to wake',q.x,q.y+18,12,'#fff');
+    if(c.sayT>0){ctx.font=`${small?13:15}px "Lilita One",sans-serif`;const w=ctx.measureText(c.say).width+18,x=Math.max(w/2+4,Math.min(W-w/2-4,q.x));
+      R(ctx,x-w/2,q.y-43,w,26,'#fffaf0',11);ctx.fillStyle='#2b2118';ctx.fillText(c.say,x,q.y-29)}}
+  for(const f of floats){ctx.globalAlpha=Math.min(1,f.t*2);label(f.text,f.x,f.y,f.big?26:17,f.col)}
+  ctx.globalAlpha=1;
+  const on=!!pileAt(aimRay());ctx.lineWidth=2;ctx.strokeStyle=on?'#ffc93c':'#fff';ctx.beginPath();ctx.arc(W/2,H/2,on?11:5,0,7);ctx.stroke();circle(ctx,W/2,H/2,1.8,'#fff');
+}
+
+/* ---------- the buffet's own shop ---------- */
+let bkey='',btab='eaters';
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{btab=b.dataset.b;bkey='';document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-selected',x===b));refreshBuffet()});
+function refreshBuffet(){
+  if(!inside)return;
+  const b=bs(),d=eatStats();
+  setText($('beaten'),`${Math.floor(b.eaten).toLocaleString('en-GB')} / ${BUFFET_TOTAL.toLocaleString('en-GB')} eaten`);
+  setText($('bcrumbs'),`${fmt(b.crumbs)} crumbs`);$('bbar').style.width=(b.eaten/BUFFET_TOTAL*100)+'%';
+  const ups=EATUPS.filter(u=>!b.up[u[0]]).sort((p,q)=>p[4]-q[4]).slice(0,6);
+  const can=ups.filter(u=>b.crumbs>=u[4]).length+EATERS.filter(e=>b.crumbs>=eaterCost(e)).length;
+  setText($('view'),$('app').classList.contains('big')?(can?`Shop (${can})`:'Show shop'):'Hide shop');$('view').classList.toggle('can',can>0&&$('app').classList.contains('big'));
+  const key=btab+Object.keys(b.up).length+JSON.stringify(b.eaters)+(btab==='stats'?Math.floor(b.total/10)+'/'+b.cleared:'');
+  const list=$('blist');
+  if(key!==bkey){bkey=key;list.textContent='';
+    const item=(icon,name,desc,cost,right,buy)=>{const e=document.createElement('button');e.className='item';
+      e.innerHTML=`<span class="food">${icon}</span><span><span class="n">${name}</span><br><span class="d">${desc}</span><br><span class="p">${fmt(cost)} crumbs</span></span><span class="q">${right}</span>`;
+      e.dataset.cost=cost;e.onclick=()=>{if(bs().crumbs<cost)return;bs().crumbs-=cost;buy();tone(440,.14,'triangle',.08,1.8);bkey='';refreshBuffet();save()};list.appendChild(e)};
+    const note=t=>{const e=document.createElement('div');e.className='note';e.textContent=t;list.appendChild(e)};
+    if(btab==='eaters'){note('Friends who eat for you while you are in here');for(const e of EATERS)item(e[1],e[2],`Eats ${fmt(e[4]*d.eat)} a second`,eaterCost(e),b.eaters[e[0]]||'',()=>{bs().eaters[e[0]]=(bs().eaters[e[0]]||0)+1})}
+    else if(btab==='upgrades'){if(!ups.length)note('You have every eating skill. Magnificent.');for(const u of ups)item(u[1],u[2],u[3],u[4],'',()=>{bs().up[u[0]]=1})}
+    else for(const t of[`Your bite: ${fmt(d.bite)}`,`Eaters: ${fmt(d.rate)} a second`,`Eaten altogether: ${fmt(b.total)}`,`Whole buffets cleared: ${b.cleared}`,'Clear the buffet for a big apple prize','Walk out of the door to go back to the orchard'])note(t);
+  }
+  for(const e of list.querySelectorAll('.item'))setOff(e,bs().crumbs<+e.dataset.cost);
+}
+$('gobuffet').onclick=e=>{e.currentTarget.blur();unlockAudio();enterBuffet()};
+$('bleave').onclick=e=>{e.currentTarget.blur();leaveBuffet()};
+
 
 /* ---------- interface ---------- */
 let toastTimer;
@@ -1570,6 +1927,7 @@ const logPos=n=>Math.min(1,Math.log10(1+n)/15);
 marks.forEach(m=>{const b=document.createElement('b');b.style.left=logPos(m)*100+'%';$('bar').appendChild(b)});
 
 function refresh(){
+  queueMicrotask(refreshBuffet);
   setText($('apples'),fmt(S.apples));
   setText($('rate'),stun>0?'Helpers dazed…':`${fmt(D.rate*mult())} per second · ${fmt(D.perPick*mult())} per pick`);
   setText($('total'),`${fmt(S.total)} harvested`);
@@ -1652,7 +2010,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 function start(state){
-  S=state;D=derive(S);uKey=oKey=tKey='';gold=boom=null;frenzy=stun=0;parts.length=floats.length=0;clearSlots();resetView();
+  leaveBuffet(true);S=state;D=derive(S);bkey='';burpAt=0;restock=0;if(hall)showFood();uKey=oKey=tKey='';gold=boom=null;frenzy=stun=0;parts.length=floats.length=0;clearSlots();resetView();
   setText($('snd'),S.sound?'Sound on':'Sound off');
   if(S.music===undefined)S.music=true;setText($('mus'),S.music?'Music on':'Music off');
   buildScene();resize();save();refresh();
