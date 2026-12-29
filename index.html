@@ -439,7 +439,7 @@ const RAD=1.55, MID=2.45, FENCE=72, MAXAPPLES=matchMedia('(pointer:coarse)').mat
 const TREES=[{x:0,z:-1.4},{x:-3.9,z:.4},{x:3.9,z:.4}];
 for(let ix=-10;ix<=10;ix++)for(let iz=-10;iz<=10;iz++){
   const x=ix*7.4+((iz&1)?1.8:-1.8),z=iz*7.4-1.4,d=Math.hypot(x,z);
-  if(d<FENCE-4&&Math.hypot(x,z-2)>8.5&&Math.hypot(x-8,z+7)>5.5)TREES.push({x,z});
+  if(d<FENCE-4&&Math.hypot(x,z-2)>8.5&&Math.hypot(x-8,z+7)>5.5&&!(x>-36&&x<-4.6&&z>-10&&z<16.5))TREES.push({x,z});
 }
 /* nearest trees first, so they are always the ones with fruit */
 TREES.sort((a,b)=>Math.hypot(a.x,a.z-6)-Math.hypot(b.x,b.z-6));
@@ -519,7 +519,8 @@ function buildScene(){
       crowns[i%3].push([t.x+Math.cos(a)*Math.cos(e)*RAD*.62,MID+Math.sin(e)*RAD*.7,t.z+Math.sin(a)*Math.cos(e)*RAD*.62,k,k,k])}
     crowns[2].push([t.x,MID+RAD*.66,t.z,.95,.75,.95]);
   });
-  inst(new T.CircleGeometry(1,20),shade,shadows);inst(g.trunk,bark,trunks);crowns.forEach((c,i)=>inst(g.blob,leaves[i],c));
+  inst(new T.CircleGeometry(1,20),shade,shadows);resetWrecks();
+  treeInst=[[inst(g.trunk,bark,trunks),3],...crowns.map((c,i)=>[inst(g.blob,leaves[i],c),c.length/TREES.length])];
   /* woods beyond the fence */
   const far=[],stems=[];
   for(let i=0;i<150;i++){const a=i/150*6.283+r()*.1,d=FENCE+4+r()*30,s=.8+r()*.9,x=Math.cos(a)*d,z=Math.sin(a)*d;
@@ -529,7 +530,7 @@ function buildScene(){
   for(let i=0;i<13;i++){const a=i/13*6.283+.2;mesh(g.blob,hill,Math.cos(a)*(FENCE+66),-4,Math.sin(a)*(FENCE+66),24+r()*12,11+r()*11,22)}
   /* grass and fence */
   const tufts=[];
-  for(let i=0;i<7000;i++){const a=r()*7,d=Math.sqrt(r())*(FENCE+3),k=.6+r();tufts.push([Math.cos(a)*d,.1,Math.sin(a)*d,k,k,k,0,r()*3])}
+  for(let i=0;i<7000;i++){const a=r()*7,d=Math.sqrt(r())*(FENCE+3),k=.6+r();const x=Math.cos(a)*d,z=Math.sin(a)*d,turn=r()*3;if(!(x>-34&&x<-6.2&&z>-8&&z<14.5))tufts.push([x,.1,z,k,k,k,0,turn])}
   inst(g.tuft,lam(th.hill[0]),tufts);
   const posts=[],rails=[],N=300;
   for(let i=0;i<N;i++){const a=i/N*6.283,b=a+Math.PI/N;posts.push([Math.cos(a)*FENCE,.45,Math.sin(a)*FENCE,.12,.9,.12]);
@@ -552,7 +553,7 @@ function buildScene(){
     mesh(g.ball,lam('#ffffff'),s*.34,.2,.92,.24,.28,.14,goldMesh);mesh(g.ball,stemMat,s*.34,.2,1.05,.11,.13,.06,goldMesh)}
   goldMesh.visible=false;scene.add(goldMesh);
   boomGlow=new T.Mesh(g.ball,new T.MeshBasicMaterial({color:'#ff3b00',transparent:true,opacity:.4,depthWrite:false}));boomGlow.visible=false;scene.add(boomGlow);
-  spawnCritters();clearTreats();
+  spawnCritters();clearTreats();buildGames();
   flying.length=falling.length=0;walkers.length=0;
   placeSlots(false);
 }
@@ -656,7 +657,7 @@ function pickSlot(s){
 function pickRay(r){
   if(!renderer)return false;
   if(inside)return buffetPick(r);
-  {const door=new T.Vector3(doorAt.x,1.3,doorAt.z);if(hits(r,door,1.1)&&r.origin.distanceTo(door)<14){enterBuffet();return true}}
+  {const door=new T.Vector3(doorAt.x,1.3,doorAt.z);if(!houseDown&&hits(r,door,1.1)&&r.origin.distanceTo(door)<14){enterBuffet();return true}}
   if(gold&&hits(r,goldMesh.position,.75)){catchGold();return true}
   if(boom&&hits(r,boom.p,.45)){tapBoom();return true}
   const got=sweep(r);
@@ -819,9 +820,10 @@ function walk(dt){
   const len=Math.max(1,Math.hypot(fwd,side)),v=(keys.run?11:6)*dt/len,sin=Math.sin(me.yaw),cos=Math.cos(me.yaw);
   me.x+=(-sin*fwd+cos*side)*v;me.z+=(-cos*fwd-sin*side)*v;
   if(inside){hallWalls();if((fwd||side)&&!reduced)me.bob+=dt*9;return}
-  if(Math.hypot(me.x-doorAt.x,me.z-doorAt.z)<.9)return enterBuffet();
-  {const dx=me.x-BDOOR.x,dz=me.z-BDOOR.z,q=Math.hypot(dx,dz);if(q<2.7){me.x=BDOOR.x+dx/(q||1)*2.7;me.z=BDOOR.z+dz/(q||1)*2.7}}
-  for(const t of TREES){const dx=me.x-t.x,dz=me.z-t.z,d=Math.hypot(dx,dz);if(d<.75){me.x=t.x+dx/(d||1)*.75;me.z=t.z+dz/(d||1)*.75}}
+  if(!houseDown&&Math.hypot(me.x-doorAt.x,me.z-doorAt.z)<.9)return enterBuffet();
+  {const dx=me.x-BDOOR.x,dz=me.z-BDOOR.z,q=Math.hypot(dx,dz);if(q<2.7&&!houseDown){me.x=BDOOR.x+dx/(q||1)*2.7;me.z=BDOOR.z+dz/(q||1)*2.7}}
+  for(const t of TREES){if(t.down)continue;const dx=me.x-t.x,dz=me.z-t.z,d=Math.hypot(dx,dz);if(d<.75){me.x=t.x+dx/(d||1)*.75;me.z=t.z+dz/(d||1)*.75}}
+  if(Math.abs(me.x-WALL.x)<4&&Math.abs(me.z-WALL.z)<.5)me.z=WALL.z+(me.z<WALL.z?-.5:.5);
   const d=Math.hypot(me.x,me.z);if(d>FENCE-.8){me.x*=(FENCE-.8)/d;me.z*=(FENCE-.8)/d}
   if((fwd||side)&&!reduced)me.bob+=dt*9;
 }
@@ -830,14 +832,14 @@ function walk(dt){
 function update(dt){
   if(inside)return buffetUpdate(dt);
   steer(dt);walk(dt);
-  for(const s of slots)if(s.g<1)s.g=Math.min(1,s.g+dt/D.ripen*rnd(.7,1.3));
+  for(const s of slots)if(s.t.down)s.g=0;else if(s.g<1)s.g=Math.min(1,s.g+dt/D.ripen*rnd(.7,1.3));
   if(frenzy>0)frenzy-=dt;if(stun>0)stun-=dt;else gain(S,D.rate*mult()*dt);
   S.played+=dt;shake=Math.max(0,shake-dt*2);me.reach=Math.max(0,me.reach-dt*5);
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.vy+=420*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t<=0)parts.splice(i,1)}
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t-=dt*(f.big?.6:1.3);f.y-=40*dt;if(f.t<=0)floats.splice(i,1)}
   if(!renderer)return;
   if(holding)sweep(aimRay());
-  updateCritters(dt);updateTreats(dt);
+  updateCritters(dt);updateTreats(dt);updateBlast(dt);updateGames(dt);
 
   goldT-=dt;
   if(goldT<=0&&!gold){const a=me.yaw+Math.PI/2+rnd(-.5,.5);gold={a,cx:me.x,cz:me.z,r:rnd(5,7.5),dir:Math.random()<.5?1:-1,t:0};goldT=rnd(70,130)*D.goldRate;tone(880,.25,'sine',.06,1.5);toast('A golden apple is on the loose!')}
@@ -848,7 +850,7 @@ function update(dt){
     if(Math.hypot(me.x-goldMesh.position.x,me.z-goldMesh.position.z)<.9)catchGold();
     else if(gold.t>16){gold=null;goldMesh.visible=false}
   }else goldMesh.visible=false;
-  if(S.orchard>=1&&!boom){boomT-=dt;if(boomT<=0&&slots.length){let near=slots.filter(s=>Math.hypot(s.p.x-me.x,s.p.z-me.z)<11);if(!near.length)near=slots;const s=near[Math.random()*near.length|0];s.g=1;boom=s;s.hits=0;s.fuse=12;s.shake=0;boomT=rnd(80,150);toast(`Boom apple! Click it ${D.taps} times`)}}
+  if(S.orchard>=1&&!boom){boomT-=dt;if(boomT<=0&&slots.length){let near=slots.filter(s=>!s.t.down&&Math.hypot(s.p.x-me.x,s.p.z-me.z)<11);if(!near.length)near=slots.filter(s=>!s.t.down);const s=near[Math.random()*near.length|0];s.g=1;boom=s;s.hits=0;s.fuse=12;s.shake=0;boomT=rnd(80,150);toast(`Boom apple! Click it ${D.taps} times`)}}
   if(boom){boom.fuse-=dt;boom.shake=Math.max(0,boom.shake-dt*4);if(boom.fuse<=0)explode()}
   if(D.rate>0&&stun<=0&&!reduced&&falling.length<30&&Math.random()<dt*Math.min(6,.6+Math.log10(1+D.rate)*.45)){
     const t=any(TREES.slice(0,9)),a=rnd(0,6.3),d=rnd(.3,1.6),m=appleMesh(appleMat);m.scale.setScalar(.13);m.position.set(t.x+Math.cos(a)*d,rnd(1.6,2.8),t.z+Math.sin(a)*d);scene.add(m);falling.push({m,v:0,life:2.2})}
@@ -922,7 +924,7 @@ function draw(now){
   if(gold)pointTo(goldMesh.position,'#ffc93c','Gold');
   if(boom)pointTo(boom.p,'#ff7a4a','Boom');
   drawCritterTalk(label);
-  {const q=screen(new T.Vector3(BDOOR.x,5.1,BDOOR.z));if(q.on)label('Buffet: walk in!',q.x,q.y,W<600?14:17,'#ffe27a')}
+  {const q=screen(new T.Vector3(BDOOR.x,5.1,BDOOR.z));  if(q.on&&!houseDown)label('Buffet: walk in!',q.x,q.y,W<600?14:17,'#ffe27a')}
   for(const d of drops){const p=d.m.position;if(Math.hypot(p.x-me.x,p.z-me.z)>7)continue;tmp=tmp||V();tmp.set(p.x,p.y+.35,p.z);const q=screen(tmp);if(q.on)label('Treat',q.x,q.y,14,'#ffc9a0')}
   for(const f of floats){ctx.globalAlpha=Math.min(1,f.t*2);label(f.text,f.x,f.y,f.big?28:18,f.col)}
   ctx.globalAlpha=1;
@@ -1392,11 +1394,14 @@ function updatePickle(c,dt){
 }
 
 function updateCritters(dt){
-  treatButton();madClock+=dt;
+  treatButton();madClock+=dt;banter(critters,dt);
   for(const c of critters){
     c.t+=dt;c.sayT-=dt;c.wild=Math.max(0,c.wild-dt);
     const k=c.k;let moved=0;
-    if(c===pickle)moved=updatePickle(c,dt);
+    const bm=blastMove(c,dt),pm=bm===null?playMove(c,dt):null;
+    if(pm!==null){moved=pm}
+    else if(bm!==null){moved=bm;if(c.kind==='kid')swingKid(c,moved)}
+    else if(c===pickle)moved=updatePickle(c,dt);
     else if(c===susan)moved=updateSusan(c,dt);
     else if(c===jack){c.legs.forEach(l=>l.rotation.x=0);moved=updateJack(c,dt)}
     else if(c.kind==='kid'){moved=kidMove(c,dt,orchardSpot);swingKid(c,moved)}
@@ -1419,8 +1424,8 @@ function updateCritters(dt){
       c.meowT=Math.max(0,(c.meowT||0)-dt);
       c.mouth.scale.y=.004+Math.sin(Math.min(1,c.meowT/.6)*3.14)*.026;
     }
-    const swing=moved>0?Math.sin(c.t*(c===pickle||c===susan?22:12))*.7:0;
-    if(c.kind!=='kid'&&(c!==jack||moved>0))c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?swing:-swing));
+    const swing=pm===null&&moved>0?Math.sin(c.t*(c===pickle||c===susan?22:12))*.7:0;
+    if(pm===null&&c.kind!=='kid'&&(c!==jack||moved>0))c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?swing:-swing));
     if(c.tail){c.tail.rotation.z=Math.sin(c.t*(c.mode==='sit'?3:11))*.6;c.tail.rotation.x=-.3+Math.sin(c.t*5)*.2}
     c.root.position.set(c.x,c.y,c.z);c.root.rotation.y=c.dir+(k.back?Math.PI:0);
     c.pos.set(c.x,c.y+(c.kind==='kid'?.8:.65),c.z);
@@ -1672,7 +1677,7 @@ function sign(parent,lines,x,y,z,w,h,ry,bg,fg){
 }
 /* the building in the orchard */
 function buffetBuilding(){
-  const g=geometries(),b=new T.Group();b.position.set(BDOOR.x,0,BDOOR.z);b.rotation.y=doorFace;world.add(b);
+  const g=geometries(),b=new T.Group();bhouse=b;b.position.set(BDOOR.x,0,BDOOR.z);b.rotation.y=doorFace;world.add(b);
   const wall=lam('#f6d9a0'),red=lam('#c9342b'),wood=lam('#6b3f1d'),glass=lam('#bfe8ff',{emissive:'#35606f'});
   mesh(g.box,wall,0,1.5,0,4.6,3,3.6,b);
   const roof=mesh(new T.ConeGeometry(3.6,1.7,4),red,0,3.85,0,1,1,.85,b);roof.rotation.y=Math.PI/4;
@@ -1812,7 +1817,7 @@ function bite(pile){
 }
 function pileAt(r){
   let best=null,bd=1e9;
-  for(const p of piles)if(bs().left[p.i]>0&&hits(r,p.p,1.15)){const d=r.origin.distanceTo(p.p);if(d<bd){bd=d;best=p}}
+  for(const p of piles)if(!p.down&&bs().left[p.i]>0&&hits(r,p.p,1.15)){const d=r.origin.distanceTo(p.p);if(d<bd){bd=d;best=p}}
   return bd<7?best:null;
 }
 function buffetPick(r){
@@ -1827,10 +1832,10 @@ function buffetPick(r){
 const tmpV=(x,y,z)=>new T.Vector3(x,y,z);
 function buffetAuto(){ /* the Eat button: whatever is in front, else turn to the nearest heap */
   if(loo)return sitDown();
-  const near=piles.filter(p=>bs().left[p.i]>0).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0];
+  const near=piles.filter(p=>!p.down&&bs().left[p.i]>0).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0];
   if(!near)return;
   const fx_=-Math.sin(me.yaw),fz=-Math.cos(me.yaw);
-  const ahead=piles.filter(p=>{const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);return bs().left[p.i]>0&&d<4.6&&(dx*fx_+dz*fz)/(d||1)>.72}).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0];
+  const ahead=piles.filter(p=>{const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);return !p.down&&bs().left[p.i]>0&&d<4.6&&(dx*fx_+dz*fz)/(d||1)>.72}).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0];
   if(ahead)return void bite(ahead);
   const dx=near.x-me.x,dz=near.z-me.z,d=Math.hypot(dx,dz);
   if(d>4.2)return toast('Walk up to a food table to eat');
@@ -1882,6 +1887,7 @@ function buffetUpdate(dt){
   if(restock&&(restock-=dt)<=0){restock=0;bs().left=FOODS.map(()=>PILE);bs().eaten=0;showFood();toast('The buffet has been refilled')}
   for(const c of bcats)updateHallCat(c,dt);
   madClock+=dt;for(const c of bkids)updateHallKid(c,dt);
+  banter(bkids,dt);updateBlast(dt);
   updateLoo(dt);
   if(!loo&&me.z>HFRONT-.8&&Math.abs(me.x)<1.3)leaveBuffet();
   if(!loo&&me.x>HX-.9&&Math.abs(me.z-LOOZ)<1)enterLoo();
@@ -1896,7 +1902,7 @@ function hallWalls(){
 function buffetDraw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   const bob=Math.sin(me.bob)*.045,phone=document.documentElement.classList.contains('touch');
-  {const ax=-Math.sin(me.yaw),az=-Math.cos(me.yaw);for(const p of piles){const seen=(p.x-me.x)*ax+(p.z-me.z)*az>-2.5;p.sign.visible=seen;for(const m of p.inst)m.visible=seen}}
+  {const ax=-Math.sin(me.yaw),az=-Math.cos(me.yaw);for(const p of piles){const seen=(p.x-me.x)*ax+(p.z-me.z)*az>-2.5;p.sign.visible=seen;for(const m of p.inst)m.visible=seen&&!p.down}}
   camera.position.set(me.x+rnd(-.04,.04)*shake,(sit?1.25:1.68+bob)+rnd(-.04,.04)*shake,me.z);camera.rotation.set(me.pitch,me.yaw,0);
   const spread=Math.min(.46,.34*camera.aspect),reach=Math.sin(me.reach*3.14);
   handL.visible=false;handR.scale.setScalar(phone?.62:.78);
@@ -1912,7 +1918,7 @@ function buffetDraw(){
   const small=W<600||H<430;
   if(loo&&!sit){const q=screen(tmpV(LOO.x,1.75,LOO.z-2.4));if(q.on)label(full('poo')||full('wee')?'SIT HERE':'The throne',q.x,q.y,16,'#ffe9a8')}
   if(!loo){const q=screen(tmpV(HX-.3,2.5,LOOZ));if(q.on&&(full('poo')||full('wee')))label('GO! NOW!',q.x,q.y,18,'#ff8a5a')}
-  for(const p of piles){if(Math.hypot(p.x-me.x,p.z-me.z)>(small?5:7.5))continue;const q=screen(tmpV(p.x,1.75,p.z));if(q.on)label(bs().left[p.i]?fmt(bs().left[p.i]):'all gone!',q.x,q.y,small?13:15,'#ffe9a8')}
+  for(const p of piles){if(Math.hypot(p.x-me.x,p.z-me.z)>(small?5:7.5))continue;const q=screen(tmpV(p.x,1.75,p.z));if(q.on&&!p.down)label(bs().left[p.i]?fmt(bs().left[p.i]):'all gone!',q.x,q.y,small?13:15,'#ffe9a8')}
   for(const c of bcats){const q=screen(tmpV(c.pos.x,c.pos.y+(c.asleep?.6:.8),c.pos.z));if(!q.on||Math.hypot(c.x-me.x,c.z-me.z)>14)continue;
     label(c.asleep?`${c.name} zzz`:c.name,q.x,q.y,15,c.kind==='susan'?'#ffb3d9':'#b6ff6a');
     if(c.asleep&&Math.hypot(c.x-me.x,c.z-me.z)<6)label('tap to wake',q.x,q.y+18,12,'#fff');
@@ -2154,13 +2160,14 @@ function makeKid(b,id){
     put(ellip(s*.196*chub,1.3,0,.035,.05,.03),skin);
     put(ellip(s*.07,1.315,.172,.032,.034,.016),white);put(ellip(s*.07,1.314,.186,.019,.022,.008),lam(o.eye));put(ellip(s*.07,1.314,.193,.009,.011,.004),dark);
     const brow=put(ellip(0,0,0,.04,.008,.012),lam(id==='sam'?'#5a3a22':o.style==='bunches'?'#c9a23a':o.hair));brow.position.set(s*.072,1.366,.174);
-    brow.rotation.z=id==='daisy'?s*.3:id==='shane'?-s*.25:0;
+    brow.rotation.z=id==='daisy'?-s*.08:id==='shane'?-s*.25:0;
     if(id!=='scott')put(ellip(s*.115,1.255,.145,.038,.026,.02),lam('#eea392'));
     if(o.freckles)for(let i=0;i<4;i++)put(ellip(s*(.07+i*.022),1.265+(i%2)*.016,.181-i*.008,.007,.007,.005),lam('#b8682a'));
   }
   put(ellip(0,1.268,.19,.024,.022,.022),skin);
   if(id==='shane')put(ellip(0,1.213,.17,.055,.033,.02),lam('#5a1c1c'));
-  else{const g=new T.TorusGeometry(id==='daisy'?.032:.052,.01,6,16,Math.PI);g.rotateZ(id==='daisy'?0:Math.PI);g.translate(0,id==='daisy'?1.208:1.23,.176);put(g,lam(o.skin==='#6f4530'?'#3f1c14':'#b04a48'))}
+  else if(id==='daisy'){const lip=lam('#d4436a'),g=new T.TorusGeometry(.066,.013,8,20,Math.PI);g.rotateZ(Math.PI);g.translate(0,1.242,.172);put(g,lip);put(ellip(0,1.224,.172,.045,.017,.012),white)}
+  else{const g=new T.TorusGeometry(.052,.01,6,16,Math.PI);g.rotateZ(Math.PI);g.translate(0,1.23,.176);put(g,lam(o.skin==='#6f4530'?'#3f1c14':'#b04a48'))}
   /* hair */
   if(o.style==='curls'){put(ellip(0,1.4,-.02,.21,.13,.19),hair);
     for(let i=0;i<70;i++){const u=(i+.5)/70,a=i*2.4,r=Math.sqrt(u),y=1.31+Math.sqrt(1-u*.93)*.215;const x=Math.cos(a)*r*.21,z=Math.sin(a)*r*.19-.015;if(z>.1&&y<1.45)continue;put(ellip(x,y,z,.033,.03,.033),hair)}
@@ -2238,6 +2245,27 @@ function pokeKid(c){
   say(c,c.id==='daisy'?any(DAISY_POKED):c.id==='shane'?any(SHANE_POKED):any(c.k.says),2.6);tone(rnd(300,700),.16,'square',.04,rnd(.7,1.7));
 }
 
+/* the boys keep asking each other daft questions */
+const BANTER=[
+  ['Are you a bum-face?','Takes one to know one'],['Did you wet yourself again?','It is SQUASH'],['Is that your face or did you sit on it?','At least mine washes'],
+  ['Do you wash your pants or just turn them over?','Both, actually'],['Were you born in a bin?','Yes, next to yours'],['Have you always been this thick?','I practise'],
+  ['Why does your breath smell of feet?','Because I ate your socks'],['Are you a parsnip?','Shut up, turnip head'],['Did you just trump?','That was your face talking'],
+  ['Is your brain on holiday?','It sent a postcard'],['Are you a toilet?','Your FACE is a toilet'],['Can you even count to ten?','One, two, shut up'],
+  ['Who dressed you, a blind goat?','Your nan did'],['Would you lick a bin for a quid?','I did it for free'],['Have you got worms?','You can have some'],
+  ['Why are you so rubbish?','I learned from you'],['Are you a baby?','GOO GOO, stink pants'],['Did you eat a bogey?','Waste not, want not']];
+let banterT=3,comeback=null;
+function banter(list,dt){
+  if(comeback&&(comeback.t-=dt)<=0){say(comeback.c,comeback.text,2.6);comeback.c.nextSay=Math.max(comeback.c.nextSay||0,4);comeback=null}
+  if((banterT-=dt)>0||comeback||blast)return;
+  banterT=rnd(5,9);
+  const boys=list.filter(c=>c===jack||c.jack||(c.kind==='kid'&&c.id!=='daisy'));if(boys.length<2)return;
+  /* whoever is nearest to you starts it, with the mate nearest to them, so you catch both halves */
+  const near=(from)=>(a,b)=>Math.hypot(a.x-from.x,a.z-from.z)-Math.hypot(b.x-from.x,b.z-from.z);
+  const asker=any([...boys].sort(near(me)).slice(0,3)),other=boys.filter(c=>c!==asker).sort(near(asker))[0],[q,a]=any(BANTER);
+  const nameOf=c=>c.k&&c.k.name||'Jack';
+  say(asker,`${nameOf(other)}! ${q}`,2.6);asker.nextSay=Math.max(asker.nextSay||0,5);comeback={c:other,text:a,t:2.2};
+}
+
 /* the same gang turns up in the buffet */
 let bkids=[];
 function hallKids(){
@@ -2253,7 +2281,9 @@ function hallKids(){
 }
 function updateHallKid(c,dt){
   c.t+=dt;c.sayT-=dt;c.wild=Math.max(0,c.wild-dt);let moved;
-  if(c.jack&&madNow()&&!c.wild){c.y=0;c.body.rotation.set(0,0,0);moved=chase(c,bkids.find(k=>k.id==='shane'),dt)}
+  const bm=blastMove(c,dt);
+  if(bm!==null)moved=bm;
+  else if(c.jack&&madNow()&&!c.wild){c.y=0;c.body.rotation.set(0,0,0);moved=chase(c,bkids.find(k=>k.id==='shane'),dt)}
   else if(c.jack){c.y=0;c.body.rotation.set(0,0,0);moved=stride(c,dt,c.k.speed);if(!moved)hallSpot(c);
     if((c.nextSay-=dt)<=0){say(c,any(c.k.says),2.6);c.nextSay=rnd(7,14)}}
   else moved=kidMove(c,dt,hallSpot);
@@ -2264,6 +2294,336 @@ function updateHallKid(c,dt){
 }
 function dropKids(){for(const c of bkids){hall.remove(c.root);c.root.traverse(o=>{if(o.isMesh&&o.material)o.material.dispose()})}bkids=[]}
 
+/* ---------- Jack and Shane blow things up (nobody gets hurt, and it all comes back) ---------- */
+let blast=null,blastT=rnd(18,28),wrecks=[],sparks=[],treeInst=[],bhouse=null,houseDown=false,fxKit=null;
+const treeSaved=new Map();
+const RESPAWN=()=>rnd(30,48); /* seconds: always back within a minute */
+const clock=()=>performance.now()/1000;
+function setTree(i,down){
+  const t=TREES[i],m4=new T.Matrix4(),zero=new T.Matrix4().makeScale(0,0,0);
+  t.down=down;
+  for(const[mesh_,n]of treeInst){
+    for(let k=i*n;k<i*n+n;k++){
+      const key=mesh_.uuid+':'+k;
+      if(down){mesh_.getMatrixAt(k,m4);treeSaved.set(key,m4.clone());mesh_.setMatrixAt(k,zero)}
+      else if(treeSaved.has(key)){mesh_.setMatrixAt(k,treeSaved.get(key));treeSaved.delete(key)}
+    }
+    mesh_.instanceMatrix.needsUpdate=true;
+  }
+}
+/* a new orchard starts with everything standing */
+function resetWrecks(){
+  wrecks=wrecks.filter(w=>w.hall);treeSaved.clear();for(const t of TREES)t.down=false;houseDown=false;
+  if(blast&&!blast.hall)blast=null;
+}
+function pickTarget(hallMode){
+  const ax=-Math.sin(me.yaw),az=-Math.cos(me.yaw);
+  const score=(x,z)=>{const dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz)||1;return d>4&&d<20&&(dx*ax+dz*az)/d>.75};
+  if(hallMode){
+    const ok=piles.filter(p=>!p.down&&bs().left[p.i]>0),p=any(ok.filter(p=>score(p.x,p.z)))||any(ok);
+    return p&&{kind:'food',p,name:p.name,x:p.x,z:p.z,y:1.2,stand:2.3};
+  }
+  if(!houseDown&&score(BDOOR.x,BDOOR.z)&&Math.random()<.35)return{kind:'house',name:'the buffet building',x:BDOOR.x,z:BDOOR.z,y:2,stand:4};
+  const ids=TREES.map((t,i)=>i).filter(i=>!TREES[i].down),i=any(ids.filter(i=>score(TREES[i].x,TREES[i].z)))??any(ids.slice(0,8));
+  return i===undefined?null:{kind:'tree',i,name:'a tree',x:TREES[i].x,z:TREES[i].z,y:2.2,stand:2.4};
+}
+const bomberId=c=>c===jack||c.jack?'jack':c.id==='shane'?'shane':null;
+/* while a job is on, the two of them run to it, count down, then leg it. null means carry on as normal */
+function blastMove(c,dt){
+  const who=bomberId(c);if(!who||!blast||blast.hall!==inside)return null;
+  const b=blast,side=who==='jack'?-1:1;c.y=0;c.body.rotation.set(0,0,0);
+  if(b.phase==='run'){
+    const a=Math.atan2(me.x-b.t.x,me.z-b.t.z)+side*.75;
+    c.tx=b.t.x+Math.sin(a)*b.t.stand;c.tz=b.t.z+Math.cos(a)*b.t.stand;
+    const moved=stride(c,dt,11);b.there[who]=!moved;
+    if(!moved)c.dir=Math.atan2(b.t.x-c.x,b.t.z-c.z);
+    return moved;
+  }
+  c.dir=Math.atan2(me.x-c.x,me.z-c.z);c.y=Math.abs(Math.sin(c.t*9))*.35;return 0;
+}
+function boomNoise(){
+  if(!S.sound||!ac)return;
+  const n=ac.sampleRate*.9,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  src.buffer=buf;f.type='lowpass';f.frequency.setValueAtTime(1400,ac.currentTime);f.frequency.exponentialRampToValueAtTime(90,ac.currentTime+.8);
+  g.gain.value=.32;src.connect(f).connect(g).connect(ac.destination);src.start();tone(95,.55,'sine',.18,.3);
+}
+function fireball(where,x,y,z,debris,size){
+  if(!fxKit){const mat=c=>new T.MeshBasicMaterial({color:c});fxKit={ball:new T.SphereGeometry(1,10,8),box:new T.BoxGeometry(1,1,1),fire:['#fff3a0','#ffb21c','#ff5a1a','#8a8580'].map(mat),bits:{}}}
+  const add=(geo,m,s,speed,life,grow,g)=>{const o=new T.Mesh(geo,m);o.position.set(x+rnd(-.4,.4),y+rnd(-.4,.4),z+rnd(-.4,.4));o.scale.setScalar(s);where.add(o);
+    const a=rnd(0,6.3),up=rnd(-.2,1);sparks.push({o,where,s,vx:Math.cos(a)*speed,vy:up*speed+(g?3:0),vz:Math.sin(a)*speed,life,max:life,grow,g})};
+  const count=reduced?.4:1;
+  for(let i=0;i<22*count;i++)add(fxKit.ball,fxKit.fire[i%4],rnd(.25,.6)*size,rnd(.5,3.2),rnd(.5,1),1,0);
+  for(let i=0;i<34*count;i++){const col=any(debris),m=fxKit.bits[col]||(fxKit.bits[col]=new T.MeshBasicMaterial({color:col}));add(fxKit.box,m,rnd(.09,.24)*size,rnd(3,8),rnd(.9,1.7),0,11)}
+}
+function goOff(){
+  const b=blast,t=b.t,secs=RESPAWN(),w={hall:b.hall,at:clock()+secs,x:t.x,y:t.y,z:t.z};
+  let debris;
+  if(t.kind==='tree'){setTree(t.i,true);if(boom&&boom.t===TREES[t.i])boom=null;for(const s of slots)if(s.t===TREES[t.i])s.g=0;debris=['#3f8f2f','#5bb13a','#7a4a22','#d3201f'];w.undo=()=>setTree(t.i,false)}
+  else if(t.kind==='house'){houseDown=true;bhouse.visible=false;debris=['#f6d9a0','#c9342b','#6b3f1d','#bfe8ff'];w.undo=()=>{houseDown=false;bhouse.visible=true}}
+  else{const p=t.p;p.down=true;for(const m of p.inst)m.visible=false;debris=[...new Set(FOODS[p.i][2].map(q=>q[1]))];w.undo=()=>{p.down=false};
+    for(const c of bcats)if(c.bed===p){c.bed=null;c.asleep=false;c.timer=14;c.y=0;c.tx=c.x;c.tz=c.z;say(c,'MY BED!',2.5);catMeow(c)}}
+  wrecks.push(w);
+  fireball(inside?hall:scene,t.x,t.y,t.z,debris,t.kind==='house'?1.7:1);
+  boomNoise();
+  const d=Math.hypot(t.x-me.x,t.z-me.z);if(!reduced)shake=Math.max(shake,d<9?1:.45);
+  const q=screen(new T.Vector3(t.x,t.y+.6,t.z));if(q.on){floatText(q.x,q.y,'KABOOM!','#ff9a3a',true);burst(q.x,q.y,'#ffb21c',28)}
+  const gang=inside?bkids:critters.filter(c=>c.kind==='kid'||c===jack);
+  for(const c of gang){const who=bomberId(c);
+    if(who)say(c,any(who==='jack'?['BEST. THING. EVER.','It was Shane!','HAHAHA!','Do not tell my mum']:['KABOOOOOM!','AGAIN!','IT WAS JACK!','I LOVE EXPLOSIONS']),2.6);
+    else if(Math.hypot(c.x-t.x,c.z-t.z)<9){c.wild=1;say(c,c.id==='daisy'?'Was that FOR ME?':any(['MY EARS!','What was THAT?','I am telling','Not again!']),2.4)}
+  }
+  toast(`Jack and Shane blew up ${t.kind==='food'?'the '+t.name:t.name}! Back in ${Math.round(secs)}s`);
+}
+function updateBlast(dt){
+  for(let i=wrecks.length-1;i>=0;i--){const w=wrecks[i];if(clock()>=w.at){w.undo();wrecks.splice(i,1);
+    if(w.hall===inside){const q=screen(new T.Vector3(w.x,w.y,w.z));if(q.on){floatText(q.x,q.y,'Ta-da!','#b6ff6a');burst(q.x,q.y,'#b6ff6a',16)}tone(520,.25,'triangle',.06,1.8)}}}
+  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;
+    if(p.life<=0||p.where!==(inside?hall:scene)){p.where.remove(p.o);sparks.splice(i,1);continue}
+    p.vy-=p.g*dt;p.o.position.x+=p.vx*dt;p.o.position.y=Math.max(.1,p.o.position.y+p.vy*dt);p.o.position.z+=p.vz*dt;
+    const age=1-p.life/p.max;p.o.scale.setScalar(p.grow?p.s*(.5+age*2.2)*Math.min(1,p.life*3):p.s*Math.min(1,p.life*2));p.o.rotation.x+=dt*7;p.o.rotation.y+=dt*5}
+  if(blast&&(blast.hall!==inside||loo))blast=null;
+  if(!blast){
+    if(loo||(blastT-=dt)>0)return;
+    const t=pickTarget(inside);blastT=rnd(45,75);if(!t)return;
+    blast={t,hall:inside,phase:'run',time:0,there:{}};toast('Uh oh. Jack and Shane are up to something...');return;
+  }
+  const b=blast;b.time+=dt;
+  if(b.phase==='run'){if((b.there.jack&&b.there.shane)||b.time>7){b.phase='fuse';b.time=0;b.count=4}}
+  else{
+    const n=3-Math.floor(b.time/.8);
+    if(n<b.count&&n>0){b.count=n;tone(500+(3-n)*180,.12,'square',.06);
+      const sh=(inside?bkids:critters).find(c=>c.id==='shane');if(sh)say(sh,`${n}...`,.8)}
+    if(b.time>=2.4){goOff();blast=null}
+  }
+}
+/* ---------- the playground: football, basketball, tennis and darts ---------- */
+const YARD={x0:-34,x1:-6.2,z0:-8,z1:14.5}; /* kept clear of trees and grass */
+const inYard=(x,z,pad)=>x>YARD.x0-(pad||0)&&x<YARD.x1+(pad||0)&&z>YARD.z0-(pad||0)&&z<YARD.z1+(pad||0);
+const PITCH={x:-14,z:8,w:13,d:8}, HOOPS={x:-15,z:-2.6,w:12,d:7}, TENNIS={x:-27,z:8,w:11,d:6.4}, WALL={x:-27,z:-5};
+let boards=[],ball=null,match=null,matchT=rnd(12,22),dartsT=5,dartsInAir=[],playKit=null,loose=[],shots=[],hoopT=6,rally=null,rallyT=rnd(6,12);
+function playBits(){
+  if(playKit)return playKit;
+  const mat=(c,o)=>new T.MeshLambertMaterial(Object.assign({color:c},o));
+  playKit={disc:new T.CircleGeometry(1,28),rim:new T.TorusGeometry(1,.06,8,28),box:new T.BoxGeometry(1,1,1),ball:new T.SphereGeometry(.24,16,12),small:new T.SphereGeometry(.09,10,8),
+    black:mat('#17171b'),cream:mat('#f3e6c4'),red:mat('#d0342c'),green:mat('#2f8f4a'),white:mat('#ffffff'),steel:mat('#9aa4ad'),flight:mat('#ffcf2e'),
+    orange:mat('#e2731e'),tennis:mat('#d6f23a',{emissive:'#4a5a00'}),tarmac:mat('#6f7d8c'),court:mat('#3f8f6a'),key:mat('#c4643c'),brick:mat('#a8503a'),
+    glass:mat('#dff4ff',{transparent:true,opacity:.75}),net:mat('#ffffff',{transparent:true,opacity:.45,side:T.DoubleSide})};
+  return playKit;
+}
+function piece(parent,geo,m,x,y,z,sx,sy,sz){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o}
+function footballMesh(){
+  const k=playBits(),m=new T.Group();piece(m,k.ball,k.white,0,0,0,1,1,1);
+  [[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,-1,0]].forEach(([x,y,z])=>piece(m,k.ball,k.black,x*.19,y*.19,z*.19,.34,.34,.34));
+  return m;
+}
+function buildGames(){
+  const k=playBits(),flat=(m,x,z,w,d,y)=>piece(world,k.box,m,x,y||.006,z,w,.012,d);
+  boards=[];match=null;rally=null;dartsInAir=[];shots=[];loose=[];matchT=rnd(10,18);rallyT=rnd(5,10);hoopT=4;
+  const line=(x,z,w,d)=>piece(world,k.box,k.white,x,.022,z,w,.012,d);
+  const court=(c,fill)=>{if(fill)flat(fill,c.x,c.z,c.w,c.d,.012);const hw=c.w/2,hd=c.d/2;line(c.x,c.z-hd,c.w,.1);line(c.x,c.z+hd,c.w,.1);line(c.x-hw,c.z,.1,c.d);line(c.x+hw,c.z,.1,c.d)};
+  flat(k.tarmac,(YARD.x0+YARD.x1)/2,(YARD.z0+YARD.z1)/2,YARD.x1-YARD.x0,YARD.z1-YARD.z0);
+  /* football */
+  court(PITCH);line(PITCH.x,PITCH.z,.1,PITCH.d);
+  const spot=piece(world,k.rim,k.white,PITCH.x,.03,PITCH.z,1.3,1.3,.3);spot.rotation.x=Math.PI/2;
+  for(const s of[-1,1]){const gx=PITCH.x+s*PITCH.w/2;for(const z of[-1.5,1.5])piece(world,k.box,k.white,gx,.75,PITCH.z+z,.12,1.5,.12);piece(world,k.box,k.white,gx,1.5,PITCH.z,.12,.12,3.12)}
+  ball={m:footballMesh(),vx:0,vz:0,vy:0};ball.m.position.set(PITCH.x,.25,PITCH.z);world.add(ball.m);
+  /* spare footballs lying about: walk into one to boot it */
+  [[-8,-6],[-22,1],[-31,2],[-9,13.2],[-22,13],[-32,12.5]].forEach(([x,z])=>{const m=footballMesh();m.position.set(x,.25,z);world.add(m);loose.push({m,vx:0,vz:0})});
+  /* basketball */
+  court(HOOPS,k.key);
+  for(const s of[-1,1]){const x=HOOPS.x+s*HOOPS.w/2;piece(world,k.box,k.steel,x+s*.45,1.5,HOOPS.z,.16,3,.16);piece(world,k.box,k.glass,x+s*.34,2.85,HOOPS.z,.08,.9,1.3);
+    piece(world,k.box,k.red,x+s*.29,2.72,HOOPS.z,.02,.36,.5);const r=piece(world,k.rim,k.orange,x,2.5,HOOPS.z,.3,.3,.5);r.rotation.x=Math.PI/2;
+    for(let n=0;n<8;n++){const a=n/8*6.283;piece(world,k.box,k.white,x+Math.cos(a)*.25,2.27,HOOPS.z+Math.sin(a)*.25,.025,.42,.025)}}
+  /* tennis */
+  court(TENNIS,k.court);line(TENNIS.x-2.6,TENNIS.z,.08,TENNIS.d);line(TENNIS.x+2.6,TENNIS.z,.08,TENNIS.d);line(TENNIS.x,TENNIS.z,5.2,.08);
+  piece(world,k.box,k.net,TENNIS.x,.48,TENNIS.z,.04,.8,TENNIS.d+.4);piece(world,k.box,k.white,TENNIS.x,.9,TENNIS.z,.07,.08,TENNIS.d+.4);
+  for(const s of[-1,1])piece(world,k.box,k.black,TENNIS.x,.52,TENNIS.z+s*(TENNIS.d/2+.25),.14,1.04,.14);
+  /* the darts wall */
+  piece(world,k.box,k.brick,WALL.x,1.2,WALL.z,7.4,2.4,.36);piece(world,k.box,k.cream,WALL.x,2.46,WALL.z,7.6,.14,.46);
+  [-2.7,-.9,.9,2.7].forEach(dx=>{
+    const g=new T.Group();g.position.set(WALL.x+dx,1.35,WALL.z+.2);
+    piece(g,k.disc,k.black,0,0,0,.46,.46,1);piece(g,k.rim,k.steel,0,0,.008,.46,.46,.6);
+    [[.38,k.red],[.33,k.cream],[.23,k.green],[.19,k.black],[.09,k.green],[.045,k.red]].forEach(([r,m],n)=>piece(g,k.disc,m,0,0,.004*(n+1),r,r,1));
+    for(let n=0;n<10;n++){const a=n/10*6.283,w=piece(g,k.box,n%2?k.cream:k.black,Math.sin(a)*.28,Math.cos(a)*.28,.014,.012,.14,.004);w.rotation.z=-a}
+    world.add(g);boards.push({g,face:0,x:g.position.x,z:g.position.z,by:null});
+  });
+  /* the way in */
+  for(const z of[1,7])piece(world,k.box,k.steel,YARD.x1,1.6,z,.16,3.2,.16);
+  sign(world,['PLAYGROUND'],YARD.x1,3.2,4,6.2,1,Math.PI/2,'#1f5fbf','#ffffff');
+  sign(world,['PLAYGROUND'],YARD.x1-.02,3.2,4,6.2,1,-Math.PI/2,'#1f5fbf','#ffffff');
+  for(const c of critters)c.act=null;
+}
+const people=()=>critters.filter(c=>c===jack||c.kind==='kid');
+const everyone=()=>[...people(),pickle,susan].filter(Boolean);
+const nameIn=c=>c===pickle?'Pickle':c===susan?'Susan':c===jack?'Jack':c.k.name;
+const isCat=c=>c===pickle||c===susan;
+const freeFolk=()=>everyone().filter(c=>!c.act);
+function walkTo(c,dt,x,z,speed){
+  c.tx=x;c.tz=z;const moved=stride(c,dt,speed);
+  c.legs.forEach((l,i)=>l.rotation.x=moved>0?(i===0||i===3?1:-1)*Math.sin(c.t*13)*.8:0);
+  return moved;
+}
+const swingArm=(c,up)=>{if(c.kind==='kid'||c===jack)c.legs[3].rotation.x=up?-2.3:-.9;else c.y=up?.3:0};
+function throwDart(c,b){
+  const k=playBits(),d=new T.Group();
+  for(const[m,z,w,l]of[[k.steel,.07,.012,.12],[k.black,-.03,.026,.09],[k.flight,-.12,.08,.07]])piece(d,k.box,m,0,0,z,w,w,l);
+  const a=rnd(0,6.3),r=Math.pow(Math.random(),.9)*.4,to=new T.Vector3(b.x+Math.cos(a)*r,1.35+Math.sin(a)*r,b.z+.09);
+  const from=new T.Vector3(c.x+Math.sin(c.dir)*.3,isCat(c)?.8:1.25,c.z+Math.cos(c.dir)*.3);
+  d.position.copy(from);d.lookAt(to);world.add(d);dartsInAir.push({d,from,to,t:0,life:7,c,r});
+  tone(900,.07,'sine',.03,.5);
+}
+function shoot(c,hoopX,side){
+  const k=playBits(),m=piece(world,k.ball,k.orange,0,0,0,.95,.95,.95),scores=Math.random()<.5;
+  const from=new T.Vector3(c.x,isCat(c)?1:1.9,c.z),to=new T.Vector3(hoopX+(scores?0:rnd(-.2,.2)-side*.3),2.62,HOOPS.z+(scores?0:(Math.random()<.5?-1:1)*.34));
+  m.position.copy(from);shots.push({m,from,to,t:0,c,scores,side,vy:0,life:2.6});tone(300,.08,'sine',.05,1.4);
+}
+function racket(c){
+  const k=playBits(),g=new T.Group();piece(g,k.box,k.black,0,-.08,0,.035,.2,.035);piece(g,k.rim,k.red,0,.17,0,.13,.16,.5);piece(g,k.disc,k.net,0,.17,0,.125,.155,1);
+  g.position.set(isCat(c)?.28:-.34,isCat(c)?.55:.72,isCat(c)?.35:.14);g.rotation.z=.35;c.body.add(g);return g;
+}
+/* what someone in a game does this frame; null means they are not playing */
+function playMove(c,dt){
+  const a=c.act;if(!a)return null;
+  c.y=0;c.body.rotation.set(0,0,0);
+  if(a.type==='darts'){
+    const b=a.b;a.time+=dt;
+    if(a.time>24){c.act=null;b.by=null;return null}
+    const moved=walkTo(c,dt,b.x,b.z+2.3,4.5);
+    if(!moved){
+      c.dir=Math.PI;
+      if((a.wait-=dt)<=0){if(a.left){a.left--;a.wait=1.3;a.arm=.35;throwDart(c,b)}else{c.act=null;b.by=null;return 0}}
+      a.arm=Math.max(0,(a.arm||0)-dt);swingArm(c,a.arm>0);
+    }
+    return moved;
+  }
+  if(a.type==='hoops'){
+    const x=HOOPS.x+a.side*HOOPS.w/2;a.time+=dt;
+    if(a.time>24){c.act=null;return null}
+    const moved=walkTo(c,dt,x-a.side*a.r,HOOPS.z+a.off,4.5);
+    if(!moved){
+      c.dir=Math.atan2(x-c.x,HOOPS.z-c.z);
+      if((a.wait-=dt)<=0){if(a.left){a.left--;a.wait=1.7;a.arm=.4;shoot(c,x,a.side);a.off=rnd(-2,2);a.r=rnd(2.2,3.8)}else{c.act=null;return 0}}
+      a.arm=Math.max(0,(a.arm||0)-dt);
+      if(c.kind==='kid'||c===jack){c.legs[2].rotation.x=c.legs[3].rotation.x=a.arm>0?-2.8:-1.2}else c.y=a.arm>0?.4:0;
+    }
+    return moved;
+  }
+  if(a.type==='tennis'){
+    const moved=walkTo(c,dt,TENNIS.x+a.side*4.6,a.z,isCat(c)?6:5);
+    if(!moved)c.dir=-a.side*Math.PI/2;
+    a.arm=Math.max(0,(a.arm||0)-dt);if(a.arm>0||!moved)swingArm(c,a.arm>0);
+    a.r.rotation.x=a.arm>0?-1.4:0;
+    return moved;
+  }
+  /* football: run at the ball and boot it towards the other goal */
+  const goalX=PITCH.x+a.side*PITCH.w/2,away=Math.atan2(ball.m.position.x-goalX,ball.m.position.z-PITCH.z);
+  const near=Math.hypot(ball.m.position.x-c.x,ball.m.position.z-c.z),wait=a.turn>match.time;
+  const moved=walkTo(c,dt,ball.m.position.x+Math.sin(away)*(wait?2.6:.35)+(wait?a.side*-1:0),ball.m.position.z+Math.cos(away)*(wait?2.6:.35),isCat(c)?5:wait?2.5:c.id==='shane'?5.5:3.6);
+  if(near<.75&&!wait&&ball.m.position.y<.8){
+    const aim=Math.atan2(goalX-ball.m.position.x,PITCH.z+rnd(-2.2,2.2)-ball.m.position.z),power=rnd(5,9);
+    ball.vx=Math.sin(aim)*power;ball.vz=Math.cos(aim)*power;ball.vy=rnd(0,3.5);a.turn=match.time+rnd(1,2);tone(160,.09,'sine',.09,.6);
+    if(Math.random()<.3)say(c,any(['Pass it!','MINE!','You kick like a nan','Messi who?','To me, you muppet!','That was a foul','I am the striker','Oi! Handball!']),1.6);
+  }
+  return moved;
+}
+function startMatch(){
+  const free=freeFolk();if(free.length<4)return;
+  const players=[...free].sort(()=>Math.random()-.5).slice(0,4);
+  players.forEach((c,i)=>{c.act={type:'football',side:i%2?1:-1,turn:i*.4}});
+  match={time:0,len:rnd(30,45),score:{'-1':0,'1':0}};
+  ball.m.position.set(PITCH.x,.25,PITCH.z);ball.vx=ball.vz=ball.vy=0;
+  toast('Kickabout in the playground!');say(players[0],'FOOTBALL! Everyone on the pitch!',2.6);
+}
+function endMatch(){for(const c of critters)if(c.act&&c.act.type==='football')c.act=null;match=null;matchT=rnd(30,60)}
+function startRally(){
+  const free=freeFolk().filter(c=>c!==jack&&c.id!=='shane');if(free.length<2)return;
+  const two=[...free].sort(()=>Math.random()-.5).slice(0,2);
+  two.forEach((c,i)=>{c.act={type:'tennis',side:i?1:-1,z:TENNIS.z,r:racket(c)}});
+  const m=piece(world,playBits().small,playBits().tennis,TENNIS.x-4.6,1,TENNIS.z,1,1,1);
+  rally={p:two,m,time:0,len:rnd(28,42),score:[0,0],serve:0,t:0,dur:0,ready:false,pause:.5};
+  say(two[0],'Tennis! You are going down',2.4);
+}
+function endRally(){
+  if(!rally)return;world.remove(rally.m);
+  for(const c of rally.p){if(c.act&&c.act.type==='tennis'){c.body.remove(c.act.r);c.act=null;c.y=0}}
+  rally=null;rallyT=rnd(14,28);
+}
+function hitBall(i){ /* send it over the net from player i to a spot on the other side */
+  const r=rally,c=r.p[i],o=r.p[1-i];if(!o.act||!c.act)return endRally();
+  c.act.arm=.3;r.from=new T.Vector3(r.m.position.x,.9,r.m.position.z);o.act.z=TENNIS.z+rnd(-2.6,2.6);
+  r.to=new T.Vector3(TENNIS.x+o.act.side*4.35,.9,o.act.z);r.t=0;r.dur=rnd(1,1.4);r.miss=Math.random()<.16;r.serve=1-i;tone(520,.05,'square',.05,.7);
+}
+function updateGames(dt){
+  if(!ball)return;
+  if(!match){if((matchT-=dt)<=0&&!blast)startMatch()}
+  else{
+    match.time+=dt;const p=ball.m.position,drag=Math.pow(.55,dt);
+    p.x+=ball.vx*dt;p.z+=ball.vz*dt;ball.vx*=drag;ball.vz*=drag;ball.vy-=12*dt;p.y+=ball.vy*dt;
+    if(p.y<.25){p.y=.25;ball.vy=Math.abs(ball.vy)>1.5?-ball.vy*.55:0}
+    ball.m.rotation.x+=ball.vz*dt*3;ball.m.rotation.z-=ball.vx*dt*3;
+    const hw=PITCH.w/2,hd=PITCH.d/2,dx=p.x-PITCH.x,dz=p.z-PITCH.z;
+    if(Math.abs(dz)>hd){p.z=PITCH.z+Math.sign(dz)*hd;ball.vz*=-.7}
+    if(Math.abs(dx)>hw){
+      if(Math.abs(dz)<1.5){
+        const side=Math.sign(dx);match.score[side]++;
+        const scorer=any(critters.filter(c=>c.act&&c.act.type==='football'&&c.act.side===side));
+        if(scorer)say(scorer,any(['GOOOOOAL!','GET IN, LOSERS!','BACK OF THE NET','Cry about it!']),2.4);
+        toast(`GOAL! ${match.score[-1]} - ${match.score[1]}`);chime();p.set(PITCH.x,1.2,PITCH.z);ball.vx=ball.vz=ball.vy=0;
+      }else{p.x=PITCH.x+Math.sign(dx)*hw;ball.vx*=-.7}
+    }
+    if(match.time>match.len){toast(`Full time! ${match.score[-1]} - ${match.score[1]}`);endMatch()}
+    else if(!critters.some(c=>c.act&&c.act.type==='football'))endMatch();
+  }
+  if(!rally){if((rallyT-=dt)<=0&&!blast)startRally()}
+  else{
+    const r=rally;r.time+=dt;
+    if(r.time>r.len){toast(`Tennis: ${nameIn(r.p[0])} ${r.score[0]} - ${r.score[1]} ${nameIn(r.p[1])}`);endRally()}
+    else if(!r.dur){ /* waiting to serve */
+      const c=r.p[r.serve];r.m.position.set(c.x-(c.act?c.act.side:1)*.35,1,c.z);
+      if((r.pause-=dt)<=0&&r.p.every((q,i)=>q.act&&Math.abs(q.x-(TENNIS.x+q.act.side*4.6))<.8))hitBall(r.serve);
+    }else{
+      r.t+=dt/r.dur;const k=Math.min(1,r.t);r.m.position.lerpVectors(r.from,r.to,k);r.m.position.y+=Math.sin(k*3.14)*1.3;
+      if(k===1){
+        const c=r.p[r.serve];
+        if(r.miss||Math.hypot(c.x-r.to.x,c.z-r.to.z)>1.3){r.score[1-r.serve]++;say(r.p[1-r.serve],any(['POINT TO ME','Too slow, noodle arms','Did you even try?','Ha! Rubbish']),2);say(c,any(['That was OUT','You cheat','I slipped','Shut up']),1.8);r.dur=0;r.pause=1.4}
+        else hitBall(r.serve);
+      }
+    }
+  }
+  if((hoopT-=dt)<=0){
+    hoopT=rnd(5,11);
+    const c=any(freeFolk().filter(c=>Math.hypot(c.x-HOOPS.x,c.z-HOOPS.z)<40));
+    if(c){c.act={type:'hoops',side:Math.random()<.5?1:-1,left:4,wait:.6,time:0,off:rnd(-2,2),r:rnd(2.2,3.8)};say(c,any(['Hoops!','Watch me dunk','Nobody beats me at this','Get out my way']),2)}
+  }
+  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;
+    if(s.t<1){s.t=Math.min(1,s.t+dt*1.35);s.m.position.lerpVectors(s.from,s.to,s.t);s.m.position.y+=Math.sin(s.t*3.14)*1.2;
+      if(s.t===1){tone(s.scores?700:170,.12,s.scores?'triangle':'square',.06,s.scores?1.5:.7);say(s.c,s.scores?any(['SWISH!','Get in!','Too easy','Bow down']):any(['Brick!','The hoop moved','Rubbish ball','I meant that']),1.5)}}
+    else{s.vy-=10*dt;s.m.position.y=Math.max(.23,s.m.position.y+s.vy*dt);if(!s.scores)s.m.position.x-=s.side*dt*2}
+    if(s.life<=0){world.remove(s.m);shots.splice(i,1)}
+  }
+  if((dartsT-=dt)<=0){
+    dartsT=rnd(3,7);const b=any(boards.filter(b=>!b.by));
+    if(b){const c=any(freeFolk().filter(c=>Math.hypot(c.x-b.x,c.z-b.z)<45));
+      if(c){c.act={type:'darts',b,left:3,wait:.6,time:0};b.by=c;say(c,any(['Darts!','My go, losers','Watch this throw','Bet I get a bullseye','Stand back']),2)}}
+  }
+  for(const b of boards)if(b.by&&(!b.by.act||b.by.act.b!==b))b.by=null;
+  for(let i=dartsInAir.length-1;i>=0;i--){const q=dartsInAir[i];
+    if(q.t<1){q.t=Math.min(1,q.t+dt*3.2);q.d.position.lerpVectors(q.from,q.to,q.t);q.d.position.y+=Math.sin(q.t*3.14)*.18;
+      if(q.t===1){tone(240,.06,'square',.035);
+        if(q.r<.05)say(q.c,'BULLSEYE!!',2);else if(q.r>.37)say(q.c,any(['I missed','That was the wind','Rubbish darts','The board moved']),1.8);
+        else say(q.c,any(['Triple twenty!','Seven. SEVEN?','ONE HUNDRED AND EIGHTY','Nineteen','Easy','Not bad']),1.5)}}
+    if((q.life-=dt)<=0){world.remove(q.d);dartsInAir.splice(i,1)}
+  }
+  /* loose footballs: anyone who walks into one gives it a boot */
+  for(const l of loose){const p=l.m.position;
+    for(const c of [me,...everyone()]){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);if(d<.6&&Math.hypot(l.vx,l.vz)<2){l.vx=dx/(d||1)*7;l.vz=dz/(d||1)*7;tone(160,.09,'sine',c===me?.09:.04,.6)}}
+    p.x+=l.vx*dt;p.z+=l.vz*dt;const drag=Math.pow(.3,dt);l.vx*=drag;l.vz*=drag;l.m.rotation.x+=l.vz*dt*3;l.m.rotation.z-=l.vx*dt*3;
+    if(p.x<YARD.x0+.3||p.x>YARD.x1-.3){p.x=Math.max(YARD.x0+.3,Math.min(YARD.x1-.3,p.x));l.vx*=-.8}
+    if(p.z<YARD.z0+.3||p.z>YARD.z1-.3){p.z=Math.max(YARD.z0+.3,Math.min(YARD.z1-.3,p.z));l.vz*=-.8}
+  }
+}
 
 /* ---------- interface ---------- */
 let toastTimer;
