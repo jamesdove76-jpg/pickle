@@ -439,7 +439,7 @@ const RAD=1.55, MID=2.45, FENCE=72, MAXAPPLES=matchMedia('(pointer:coarse)').mat
 const TREES=[{x:0,z:-1.4},{x:-3.9,z:.4},{x:3.9,z:.4}];
 for(let ix=-10;ix<=10;ix++)for(let iz=-10;iz<=10;iz++){
   const x=ix*7.4+((iz&1)?1.8:-1.8),z=iz*7.4-1.4,d=Math.hypot(x,z);
-  if(d<FENCE-4&&Math.hypot(x,z-2)>8.5&&Math.hypot(x-8,z+7)>5.5&&!(x>-36&&x<-4.6&&z>-10&&z<16.5))TREES.push({x,z});
+  if(d<FENCE-4&&Math.hypot(x,z-2)>8.5&&Math.hypot(x-8,z+7)>5.5&&!(x>-36&&x<-4.6&&z>-10&&z<23.5))TREES.push({x,z});
 }
 /* nearest trees first, so they are always the ones with fruit */
 TREES.sort((a,b)=>Math.hypot(a.x,a.z-6)-Math.hypot(b.x,b.z-6));
@@ -530,7 +530,7 @@ function buildScene(){
   for(let i=0;i<13;i++){const a=i/13*6.283+.2;mesh(g.blob,hill,Math.cos(a)*(FENCE+66),-4,Math.sin(a)*(FENCE+66),24+r()*12,11+r()*11,22)}
   /* grass and fence */
   const tufts=[];
-  for(let i=0;i<7000;i++){const a=r()*7,d=Math.sqrt(r())*(FENCE+3),k=.6+r();const x=Math.cos(a)*d,z=Math.sin(a)*d,turn=r()*3;if(!(x>-34&&x<-6.2&&z>-8&&z<14.5))tufts.push([x,.1,z,k,k,k,0,turn])}
+  for(let i=0;i<7000;i++){const a=r()*7,d=Math.sqrt(r())*(FENCE+3),k=.6+r();const x=Math.cos(a)*d,z=Math.sin(a)*d,turn=r()*3;if(!(x>-34&&x<-6.2&&z>-8&&z<22))tufts.push([x,.1,z,k,k,k,0,turn])}
   inst(g.tuft,lam(th.hill[0]),tufts);
   const posts=[],rails=[],N=300;
   for(let i=0;i<N;i++){const a=i/N*6.283,b=a+Math.PI/N;posts.push([Math.cos(a)*FENCE,.45,Math.sin(a)*FENCE,.12,.9,.12]);
@@ -824,6 +824,7 @@ function walk(dt){
   {const dx=me.x-BDOOR.x,dz=me.z-BDOOR.z,q=Math.hypot(dx,dz);if(q<2.7&&!houseDown){me.x=BDOOR.x+dx/(q||1)*2.7;me.z=BDOOR.z+dz/(q||1)*2.7}}
   for(const t of TREES){if(t.down)continue;const dx=me.x-t.x,dz=me.z-t.z,d=Math.hypot(dx,dz);if(d<.75){me.x=t.x+dx/(d||1)*.75;me.z=t.z+dz/(d||1)*.75}}
   if(Math.abs(me.x-WALL.x)<4&&Math.abs(me.z-WALL.z)<.5)me.z=WALL.z+(me.z<WALL.z?-.5:.5);
+  {const dx=me.x-BOG.x,dz=me.z-BOG.z,q=Math.hypot(dx,dz);if(q<1.5){me.x=BOG.x+dx/(q||1)*1.5;me.z=BOG.z+dz/(q||1)*1.5}}
   const d=Math.hypot(me.x,me.z);if(d>FENCE-.8){me.x*=(FENCE-.8)/d;me.z*=(FENCE-.8)/d}
   if((fwd||side)&&!reduced)me.bob+=dt*9;
 }
@@ -924,7 +925,8 @@ function draw(now){
   if(gold)pointTo(goldMesh.position,'#ffc93c','Gold');
   if(boom)pointTo(boom.p,'#ff7a4a','Boom');
   drawCritterTalk(label);
-  {const q=screen(new T.Vector3(BDOOR.x,5.1,BDOOR.z));  if(q.on&&!houseDown)label('Buffet: walk in!',q.x,q.y,W<600?14:17,'#ffe27a')}
+  {const q=screen(new T.Vector3(BDOOR.x,5.1,BDOOR.z));  {const p=screen(new T.Vector3(STASH.x,1.6,STASH.z));if(p.on&&Math.hypot(me.x-STASH.x,me.z-STASH.z)<14)label(`Daisy's toys: ${stash.length}`,p.x,p.y,15,'#ff9ed2')}
+  if(q.on&&!houseDown)label('Buffet: walk in!',q.x,q.y,W<600?14:17,'#ffe27a')}
   for(const d of drops){const p=d.m.position;if(Math.hypot(p.x-me.x,p.z-me.z)>7)continue;tmp=tmp||V();tmp.set(p.x,p.y+.35,p.z);const q=screen(tmp);if(q.on)label('Treat',q.x,q.y,14,'#ffc9a0')}
   for(const f of floats){ctx.globalAlpha=Math.min(1,f.t*2);label(f.text,f.x,f.y,f.big?28:18,f.col)}
   ctx.globalAlpha=1;
@@ -2258,7 +2260,7 @@ function banter(list,dt){
   if(comeback&&(comeback.t-=dt)<=0){say(comeback.c,comeback.text,2.6);comeback.c.nextSay=Math.max(comeback.c.nextSay||0,4);comeback=null}
   if((banterT-=dt)>0||comeback||blast)return;
   banterT=rnd(5,9);
-  const boys=list.filter(c=>c===jack||c.jack||(c.kind==='kid'&&c.id!=='daisy'));if(boys.length<2)return;
+  const boys=list.filter(c=>c.root.visible&&(c===jack||c.jack||(c.kind==='kid'&&c.id!=='daisy')));if(boys.length<2)return;
   /* whoever is nearest to you starts it, with the mate nearest to them, so you catch both halves */
   const near=(from)=>(a,b)=>Math.hypot(a.x-from.x,a.z-from.z)-Math.hypot(b.x-from.x,b.z-from.z);
   const asker=any([...boys].sort(near(me)).slice(0,3)),other=boys.filter(c=>c!==asker).sort(near(asker))[0],[q,a]=any(BANTER);
@@ -2399,7 +2401,7 @@ function updateBlast(dt){
   }
 }
 /* ---------- the playground: football, basketball, tennis and darts ---------- */
-const YARD={x0:-34,x1:-6.2,z0:-8,z1:14.5}; /* kept clear of trees and grass */
+const YARD={x0:-34,x1:-6.2,z0:-8,z1:22}; /* kept clear of trees and grass */
 const inYard=(x,z,pad)=>x>YARD.x0-(pad||0)&&x<YARD.x1+(pad||0)&&z>YARD.z0-(pad||0)&&z<YARD.z1+(pad||0);
 const PITCH={x:-14,z:8,w:13,d:8}, HOOPS={x:-15,z:-2.6,w:12,d:7}, TENNIS={x:-27,z:8,w:11,d:6.4}, WALL={x:-27,z:-5};
 let boards=[],ball=null,match=null,matchT=rnd(12,22),dartsT=5,dartsInAir=[],playKit=null,loose=[],shots=[],hoopT=6,rally=null,rallyT=rnd(6,12);
@@ -2454,6 +2456,7 @@ function buildGames(){
   sign(world,['PLAYGROUND'],YARD.x1,3.2,4,6.2,1,Math.PI/2,'#1f5fbf','#ffffff');
   sign(world,['PLAYGROUND'],YARD.x1-.02,3.2,4,6.2,1,-Math.PI/2,'#1f5fbf','#ffffff');
   for(const c of critters)c.act=null;
+  buildExtras();
 }
 const people=()=>critters.filter(c=>c===jack||c.kind==='kid');
 const everyone=()=>[...people(),pickle,susan].filter(Boolean);
@@ -2487,6 +2490,8 @@ function racket(c){
 function playMove(c,dt){
   const a=c.act;if(!a)return null;
   c.y=0;c.body.rotation.set(0,0,0);
+  if(a.type==='toys')return toyMove(c,dt);
+  if(a.type==='poo')return pooMove(c,dt);
   if(a.type==='darts'){
     const b=a.b;a.time+=dt;
     if(a.time>24){c.act=null;b.by=null;return null}
@@ -2616,6 +2621,7 @@ function updateGames(dt){
         else say(q.c,any(['Triple twenty!','Seven. SEVEN?','ONE HUNDRED AND EIGHTY','Nineteen','Easy','Not bad']),1.5)}}
     if((q.life-=dt)<=0){world.remove(q.d);dartsInAir.splice(i,1)}
   }
+  updateExtras(dt);
   /* loose footballs: anyone who walks into one gives it a boot */
   for(const l of loose){const p=l.m.position;
     for(const c of [me,...everyone()]){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);if(d<.6&&Math.hypot(l.vx,l.vz)<2){l.vx=dx/(d||1)*7;l.vz=dz/(d||1)*7;tone(160,.09,'sine',c===me?.09:.04,.6)}}
@@ -2623,6 +2629,107 @@ function updateGames(dt){
     if(p.x<YARD.x0+.3||p.x>YARD.x1-.3){p.x=Math.max(YARD.x0+.3,Math.min(YARD.x1-.3,p.x));l.vx*=-.8}
     if(p.z<YARD.z0+.3||p.z>YARD.z1-.3){p.z=Math.max(YARD.z0+.3,Math.min(YARD.z1-.3,p.z));l.vz*=-.8}
   }
+}
+
+/* ---------- Daisy's fluffy toys, and the boys' outside toilet ---------- */
+const STASH={x:-10,z:18.4}, BOG={x:-22,z:19};
+let toys=[],stash=[],toyT=3,bog=null,bogT=12;
+const TOY_COLS=['#c98a4b','#ff8fc4','#8fd0ff','#ffe066','#b79cff','#f4f1ea','#7ed67e'];
+function toyMesh(){
+  const k=playBits(),col=any(TOY_COLS),m=k.toyMats||(k.toyMats={}),mat=m[col]||(m[col]=new T.MeshLambertMaterial({color:col}));
+  const g=new T.Group(),ball=(x,y,z,r,mm)=>piece(g,k.ball,mm||mat,x,y,z,r/.24,r/.24,r/.24),kind=Math.random()*3|0;
+  ball(0,.19,0,.19);ball(0,.45,.02,.15);
+  for(const s of[-1,1]){
+    if(kind===0)ball(s*.11,.57,0,.062); /* teddy */
+    else if(kind===1)piece(g,k.ball,mat,s*.07,.66,0,.19,.6,.19); /* bunny */
+    else ball(s*.15,.24,0,.075); /* chick */
+    ball(s*.16,.2,.08,.065);ball(s*.1,.05,.13,.08);ball(s*.055,.48,.15,.022,k.black);
+  }
+  ball(0,.42,.14,.055,kind===2?k.flight:k.cream);ball(0,.435,.19,.018,k.black);
+  return g;
+}
+function addToStash(m){
+  const n=stash.length,ring=n%17,layer=Math.floor(n/17),r=ring<10?1.05-layer*.3:ring<15?.55-layer*.15:.18,a=ring*(ring<10?.63:1.3)+layer;
+  m.position.set(STASH.x+Math.cos(a)*Math.max(0,r),layer*.34,STASH.z+Math.sin(a)*Math.max(0,r));m.rotation.set(rnd(-.25,.25),rnd(0,6.3),rnd(-.25,.25));world.add(m);stash.push(m);
+  if(stash.length>44)world.remove(stash.shift());
+}
+function dropToy(){
+  const m=toyMesh();m.position.set(rnd(YARD.x0+2,YARD.x1-2),0,rnd(-6,13));m.rotation.y=rnd(0,6.3);world.add(m);toys.push({m});
+}
+function buildExtras(){
+  const k=playBits();toys=[];stash=[];toyT=3;bogT=rnd(8,14);
+  piece(world,k.box,k.key,STASH.x,.028,STASH.z,3,.012,3);
+  for(let i=0;i<5;i++)addToStash(toyMesh());
+  for(let i=0;i<4;i++)dropToy();
+  /* the cubicle: door faces the playground */
+  const g=new T.Group();g.position.set(BOG.x,0,BOG.z);world.add(g);
+  const wall=k.court,w=(x,y,z,sx,sy,sz,m)=>piece(g,k.box,m||wall,x,y,z,sx,sy,sz);
+  w(0,1.2,.85,1.8,2.4,.1);w(-.85,1.2,0,.1,2.4,1.8);w(.85,1.2,0,.1,2.4,1.8);w(0,2.46,0,2,.14,2,k.brick);w(0,.04,0,1.8,.08,1.8,k.steel);
+  w(0,.3,.35,.6,.45,.6,k.white);w(0,.75,.68,.64,.6,.2,k.white); /* the throne itself */
+  const door=new T.Group();door.position.set(-.8,0,-.86);g.add(door);
+  piece(door,k.box,k.brick,.8,1.15,0,1.56,2.2,.08);piece(door,k.ball,k.flight,1.38,1.1,-.08,.3,.3,.3);
+  sign(world,['BOYS BOG','knock first'],BOG.x,2.85,BOG.z-1,2.2,.7,Math.PI,'#fff3d0','#6b3f1d');
+  const puffs=[];for(let i=0;i<5;i++){const p=piece(world,k.small,k.stink||(k.stink=new T.MeshLambertMaterial({color:'#8fbf3a',transparent:true,opacity:.55})),BOG.x,3,BOG.z,1,1,1);p.visible=false;puffs.push(p)}
+  bog={door,puffs,by:null,open:0,stinkT:0};
+}
+const DAISY_TOY=['FOR ME?','FOR ME?!','This one is FOR ME','MINE. All mine','Another one for my collection','Do NOT touch my stash','You may look. Not touch'];
+const boyIn=c=>c===jack||(c.kind==='kid'&&c.id!=='daisy');
+const nearBog=()=>Math.hypot(me.x-BOG.x,me.z-BOG.z)<20;
+function toyMove(c,dt){
+  const a=c.act;a.time+=dt;
+  if(a.time>25){if(a.held)c.body.remove(a.held);c.act=null;return 0}
+  if(!a.held){
+    if(!toys.includes(a.toy)){c.act=null;return 0}
+    const p=a.toy.m.position,moved=walkTo(c,dt,p.x,p.z,4.2);
+    if(!moved){world.remove(a.toy.m);toys.splice(toys.indexOf(a.toy),1);a.held=a.toy.m;a.held.position.set(0,.62,.27);a.held.rotation.set(0,0,0);c.body.add(a.held);say(c,any(DAISY_TOY),2.2);tone(980,.14,'sine',.04,1.4)}
+    return moved||.01;
+  }
+  const moved=walkTo(c,dt,STASH.x,STASH.z-1.6,4.2);
+  if(!moved){c.body.remove(a.held);addToStash(a.held);c.act=null;return 0}
+  c.legs[2].rotation.x=c.legs[3].rotation.x=-1.3; /* cuddling it all the way */
+  return moved;
+}
+function leaveBog(){const c=bog.by;if(!c)return;c.root.visible=true;c.act=null;bog.by=null;bog.open=1.2}
+function pooMove(c,dt){
+  const a=c.act;a.time+=dt;
+  if(a.phase==='go'){
+    const moved=walkTo(c,dt,BOG.x,BOG.z-1.7,c.id==='shane'?7:4.5);
+    if(!moved){a.phase='in';a.time=0;a.long=rnd(7,11);a.next=1;bog.open=1;c.root.visible=false;c.x=BOG.x;c.z=BOG.z}
+    else if(a.time>20){bog.by=null;c.act=null}
+    return moved;
+  }
+  c.x=BOG.x;c.z=BOG.z;
+  if((a.next-=dt)<=0){
+    a.next=rnd(1.4,2.2);say(c,any(['NNNNNGH','PLOP!','Oh that is a big one','Do NOT come in','Who used all the paper?','PARRRRP','Still going','It is coming out sideways','Something has died in here']),1.5);
+    if(nearBog())parp(rnd(.2,.6),rnd(60,130),Math.random()<.5);
+  }
+  if(a.time>a.long){
+    leaveBog();c.z=BOG.z-1.7;bog.stinkT=7;
+    say(c,any(['Do NOT go in there','I feel amazing','That was a two flusher','Give it ten minutes','Wash my hands? No']),2.6);
+    if(nearBog())hiss(1.2,500,.12,.4); /* the flush */
+  }
+  return 0;
+}
+function updateExtras(dt){
+  if(!bog)return;
+  if((toyT-=dt)<=0){
+    toyT=rnd(2.5,6);
+    if(toys.length<4)dropToy();
+    const d=critters.find(c=>c.id==='daisy');
+    if(d&&!d.act&&toys.length){const toy=any(toys);d.act={type:'toys',toy,time:0}}
+  }
+  if(bog.by&&(!bog.by.act||bog.by.act.type!=='poo'||(blast&&bomberId(bog.by))))leaveBog();
+  if(!bog.by&&(bogT-=dt)<=0){
+    bogT=rnd(8,18);
+    const c=any(freeFolk().filter(boyIn));
+    if(c){c.act={type:'poo',phase:'go',time:0};bog.by=c;say(c,any(['I NEED A POO','It is an emergency','Move! Move! Move!','Turtle head alert']),2.4)}
+  }
+  bog.open=Math.max(0,bog.open-dt);
+  const want=bog.open>0||(bog.by&&bog.by.act.phase==='go'&&Math.hypot(bog.by.x-BOG.x,bog.by.z-BOG.z)<3.5)?1.9:0;
+  bog.door.rotation.y+=(want-bog.door.rotation.y)*Math.min(1,dt*9);
+  bog.stinkT=Math.max(0,bog.stinkT-dt);
+  const inUse=bog.by&&bog.by.act.phase==='in';
+  bog.puffs.forEach((p,i)=>{p.visible=inUse||bog.stinkT>0;const u=((S.played*.45)+i/5)%1;p.position.set(BOG.x+Math.sin(i*2.1+u*4)*.45,2.6+u*1.8,BOG.z+Math.cos(i*3.3+u*3)*.35);p.scale.setScalar(1+u*1.8)});
 }
 
 /* ---------- interface ---------- */
