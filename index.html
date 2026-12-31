@@ -2204,13 +2204,18 @@ function makeKid(b,id){
   put(ellip(0,1.31,0,.198*chub,.2,.185),skin);
   for(const s of[-1,1]){
     put(ellip(s*.196*chub,1.3,0,.035,.05,.03),skin);
-    put(ellip(s*.07,1.315,.172,.032,.034,.016),white);put(ellip(s*.07,1.314,.186,.019,.022,.008),lam(o.eye));put(ellip(s*.07,1.314,.193,.009,.011,.004),dark);
-    const brow=put(ellip(0,0,0,.04,.008,.012),lam(id==='sam'?'#5a3a22':o.style==='bunches'?'#c9a23a':o.hair));brow.position.set(s*.072,1.366,.174);
+    if(id==='daisy'){
+      put(ellip(s*.074,1.31,.17,.043,.048,.018),white);put(ellip(s*.074,1.307,.186,.029,.035,.01),lam('#3f9fe8'));put(ellip(s*.074,1.305,.194,.015,.02,.006),dark);
+      put(ellip(s*.064,1.322,.2,.01,.011,.004),new T.MeshBasicMaterial({color:'#ffffff'}));put(ellip(s*.082,1.295,.2,.005,.005,.003),new T.MeshBasicMaterial({color:'#ffffff'}));
+      for(let i=0;i<4;i++){const a=.35+i*.42,m=put(ellip(0,0,0,.022,.0045,.004),lam('#4a2c12'));m.position.set(s*(.074+Math.cos(a)*.047),1.31+Math.sin(a)*.051,.188);m.rotation.z=s>0?a:3.1416-a}
+    }else{
+    put(ellip(s*.07,1.315,.172,.032,.034,.016),white);put(ellip(s*.07,1.314,.186,.019,.022,.008),lam(o.eye));put(ellip(s*.07,1.314,.193,.009,.011,.004),dark);}
+    const brow=put(ellip(0,0,0,.04,.008,.012),lam(id==='sam'?'#5a3a22':o.style==='bunches'?'#c9a23a':o.hair));brow.position.set(s*.072,id==='daisy'?1.382:1.366,id==='daisy'?.168:.174);
     brow.rotation.z=id==='daisy'?-s*.08:id==='shane'?-s*.25:0;
-    if(id!=='scott')put(ellip(s*.115,1.255,.145,.038,.026,.02),lam('#eea392'));
+    if(id!=='scott')put(ellip(s*.115,id==='daisy'?1.246:1.255,.145,.038,.026,.02),lam(id==='daisy'?'#ff9aa8':'#eea392'));
     if(o.freckles)for(let i=0;i<4;i++)put(ellip(s*(.07+i*.022),1.265+(i%2)*.016,.181-i*.008,.007,.007,.005),lam('#b8682a'));
   }
-  put(ellip(0,1.268,.19,.024,.022,.022),skin);
+  put(id==='daisy'?ellip(0,1.262,.186,.015,.014,.016):ellip(0,1.268,.19,.024,.022,.022),skin);
   if(id==='shane')put(ellip(0,1.213,.17,.055,.033,.02),lam('#5a1c1c'));
   else if(id==='daisy'){const lip=lam('#d4436a'),g=new T.TorusGeometry(.066,.013,8,20,Math.PI);g.rotateZ(Math.PI);g.translate(0,1.242,.172);put(g,lip);put(ellip(0,1.224,.172,.045,.017,.012),white)}
   else{const g=new T.TorusGeometry(.052,.01,6,16,Math.PI);g.rotateZ(Math.PI);g.translate(0,1.23,.176);put(g,lam(o.skin==='#6f4530'?'#3f1c14':'#b04a48'))}
@@ -2230,6 +2235,17 @@ function makeKid(b,id){
     for(let i=0;i<8;i++)put(ellip(-.13+i*.037,1.452-Math.abs(i-3.5)*.01,.142-Math.abs(i-3.5)*.006,.028,.04,.035),hair);
     for(const s of[-1,1]){put(loft([[s*.21,1.38,-.04,.05,.05],[s*.28,1.3,-.05,.08,.075],[s*.29,1.14,-.04,.06,.055],[s*.27,1.02,-.02,.015,.015]],14),hair);
       for(const t of[-1,1])put(ellip(s*.225+t*.035,1.405,-.02,.042,.028,.02),lam('#ff4f97'));put(ellip(s*.225,1.405,-.01,.018,.018,.018),lam('#d62a74'))}}
+  if(id==='daisy'){
+    const gold=lam('#ffe27a'),pink=lam('#ff7ab8'),white2=lam('#ffffff'),lilac=lam('#d79bf5');
+    for(const s of[-1,1])for(let i=0;i<9;i++){const k=i/8;put(ellip(s*(.265+Math.sin(i*1.9)*.035),1.27-k*.34,-.04+Math.cos(i*1.9)*.03,.062-k*.026,.052-k*.018,.058-k*.024),i%2?gold:hair)} /* curls */
+    for(let i=0;i<9;i++){const a=(i-4)*.3,x=Math.sin(a)*.2,y=1.46+Math.cos(a)*.045,z=.09-Math.abs(i-4)*.012,col=[pink,white2,lilac][i%3];
+      for(let p=0;p<5;p++){const q=p*1.2566;put(ellip(x+Math.cos(q)*.022,y+Math.sin(q)*.022,z,.018,.018,.012),col)}put(ellip(x,y,z+.012,.012,.012,.008),lam('#ffc21a'))} /* flower crown */
+    for(let i=0;i<14;i++){const a=i/14*6.283;put(ellip(Math.cos(a)*.255,.49,Math.sin(a)*.218,.048,.026,.048),white2)} /* frill round the hem */
+    for(let i=0;i<10;i++){const a=i*2.4,y=.54+(i%3)*.05,r=.245-(y-.5)*.55;put(ellip(Math.cos(a)*r,y,Math.sin(a)*r*.84,.016,.016,.016),lam('#fff27a'))}
+    for(let i=0;i<14;i++){const a=i/14*6.283;put(ellip(Math.cos(a)*.155,.72,Math.sin(a)*.122,.03,.022,.03),white2)} /* sash and collar */
+    for(const s of[-1,1]){put(ellip(s*.038,.72,.14,.034,.026,.014),pink);put(ellip(s*.045,1.035,.085,.05,.022,.03),white2);put(ellip(s*.172,.975,0,.065,.06,.065),pink)}
+    put(ellip(0,.72,.152,.018,.018,.014),lilac);
+  }
   if(o.skirt){put(loft([[0,.47,0,.02,.02],[0,.48,0,.27,.23],[0,.6,0,.21,.17],[0,.72,0,.155,.12]],24),lam(o.skirt))}
   else put(loft([[0,.5,0,.02,.02],[0,.54,0,.14*W_,.1*W_],[0,.62,0,.165*W_,.125*W_],[0,.68,0,.16*W_,.12*W_]],24),low);
   const legs=[],fat=W_*.5+.5;
@@ -2305,8 +2321,18 @@ const BANTER=[
   ['You have got the brain of a sprout','A champion sprout'],['You big smelly sock','Takes a sock to know a sock'],['Did you forget to wipe?','I never forget. I choose'],['You are officially rubbish','Where is the certificate?'],
   ['Shut up, bogey breath','Make me, fart face'],['You fight like a jelly','A strong jelly'],['Are you still here?','Sadly for you, yes'],['You dribble in your sleep','And I am proud'],
   ['Even the cat thinks you are daft','The cat thinks everyone is daft'],['You could not find your own bum','It is behind me somewhere']];
-let banterT=3,comeback=null;
+let banterT=3,comeback=null,daisyT=6;
+/* Daisy tells the nearest boy exactly what she thinks of him */
+function daisySass(list,dt){
+  if((daisyT-=dt)>0||blast)return;daisyT=rnd(8,16);
+  const d=list.find(c=>c.id==='daisy'&&c.root.visible);if(!d)return;
+  const boys=list.filter(c=>c.root.visible&&(c===jack||c.jack||(c.kind==='kid'&&c!==d)));if(!boys.length)return;
+  const b=boys.sort((p,q)=>Math.hypot(p.x-d.x,p.z-d.z)-Math.hypot(q.x-d.x,q.z-d.z))[0],name=b.k&&b.k.name||'Jack';
+  say(d,any([`${name}, you TWIT!`,`${name}, you absolute TWONK!`,`You TWIT, ${name}!`,`${name}! TWONK!`,`Move, ${name}, you stinky TWIT`,`${name}, you are a TWONK and you know it`]),2.6);d.nextSay=Math.max(d.nextSay||0,4);
+  if(!comeback)comeback={c:b,text:any(['Charming!','Who, me?','Takes one to know one','I am telling!','Rude!','Yes your majesty']),t:1.8};
+}
 function banter(list,dt){
+  daisySass(list,dt);
   if(comeback&&(comeback.t-=dt)<=0){say(comeback.c,comeback.text,2.6);comeback.c.nextSay=Math.max(comeback.c.nextSay||0,4);comeback=null}
   if((banterT-=dt)>0||comeback||blast)return;
   banterT=rnd(3.2,6);
@@ -2349,9 +2375,14 @@ function farts(list,dt){
   const q=screen(new T.Vector3(c.x,isCat_(c)?.6:.9,c.z));
   if(q.on){floatText(q.x,q.y,any(['PFFFT','PARP!','BRRRAP','toot','SQUEAK','THPPPT']),'#b6e36a');burst(q.x,q.y,'#9ccf4a',9)}
   if(folk.includes(c)&&c.id!=='daisy')gas.push({c,t:5,next:0});
-  if(folk.includes(c)&&Math.random()<.7)say(c,any(['Pardon me','Better out than in','That was a squeaker','Not me','It was the dog. We have no dog','Ahhh, lovely','Stand well back','I regret nothing']),1.8);
+  if(folk.includes(c)&&Math.random()<.95)say(c,any(['Pardon me','Better out than in','That was a squeaker','Not me','It was the dog. We have no dog','Ahhh, lovely','Stand well back','I regret nothing',
+    'You are welcome','Catch it and keep it','That one had a lumpy bit','Ooh, warm one','New personal best','Did you hear that echo?','My bum is talking','It said hello','I have been saving that',
+    'Smells like Sunday dinner','Silent but deadly. Not silent though','Who stepped on a duck?','Blame the beans','Sprouts did this','That was a two pointer','Turbo boost!','I think I followed through',
+    'Check your pants time','Ten out of ten','It tickled','That is my ringtone','Sniff it, I dare you','Freshly squeezed','Gas leak!','It was the chair. There is no chair','Trumpet solo','Excuse my bum','That one nearly lifted me off']),1.8);
   const other=any(folk.filter(o=>o!==c));
-  if(other&&Math.random()<.55){say(other,any(['EURGH! WHO was that?','That STINKS','You dirty plonker','My eyes are burning','Did something die?','Open a window!','We are OUTSIDE and I can still smell it']),2);other.nextSay=Math.max(other.nextSay||0,3)}
+  if(other&&Math.random()<.85){say(other,any(['EURGH! WHO was that?','That STINKS','You dirty plonker','My eyes are burning','Did something die?','Open a window!','We are OUTSIDE and I can still smell it',
+      'I can TASTE it','See a doctor, mate','Your bum needs a plaster','That is a crime','Smells like old eggs','Put a cork in it','My nose has resigned','You absolute skunk','Run! Save yourselves!',
+      'I am telling your mum','Was that a fart or a thunderstorm?','Green! It is GREEN!','Have you eaten a bin?','That melted my eyebrows','Ten out of ten. Disgusting','Go and check your pants','Not near my face!']),2);other.nextSay=Math.max(other.nextSay||0,3)}
 }
 
 /* the same gang turns up in the buffet */
@@ -2543,7 +2574,7 @@ function buildGames(){
   sign(world,['PLAYGROUND'],YARD.x1,3.2,4,6.2,1,Math.PI/2,'#1f5fbf','#ffffff');
   sign(world,['PLAYGROUND'],YARD.x1-.02,3.2,4,6.2,1,-Math.PI/2,'#1f5fbf','#ffffff');
   for(const c of critters)c.act=null;
-  buildExtras();
+  buildExtras();buildKarts();
 }
 const people=()=>critters.filter(c=>c===jack||c.kind==='kid');
 const everyone=()=>[...people(),pickle,susan].filter(Boolean);
@@ -2577,6 +2608,7 @@ function racket(c){
 function playMove(c,dt){
   const a=c.act;if(!a)return null;
   c.y=0;c.body.rotation.set(0,0,0);
+  if(a.type==='kart')return kartMove(c,dt);
   if(a.type==='toys')return toyMove(c,dt);
   if(a.type==='poo')return pooMove(c,dt);
   if(a.type==='darts'){
@@ -2708,7 +2740,7 @@ function updateGames(dt){
         else say(q.c,any(['Triple twenty!','Seven. SEVEN?','ONE HUNDRED AND EIGHTY','Nineteen','Easy','Not bad']),1.5)}}
     if((q.life-=dt)<=0){world.remove(q.d);dartsInAir.splice(i,1)}
   }
-  updateExtras(dt);
+  updateExtras(dt);updateKarts(dt);
   /* loose footballs: anyone who walks into one gives it a boot */
   for(const l of loose){const p=l.m.position;
     for(const c of [me,...everyone()]){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);if(d<.6&&Math.hypot(l.vx,l.vz)<2){l.vx=dx/(d||1)*7;l.vz=dz/(d||1)*7;tone(160,.09,'sine',c===me?.09:.04,.6)}}
@@ -2833,7 +2865,7 @@ function startTennis(id){
   const opp=oppOf(id);if(!opp||tm||!renderer)return;
   unlockAudio();$('tpick').hidden=true;$('playt').hidden=true;
   if(locked())document.exitPointerLock();freeLook=false;showMouse();
-  leaveBog();endRally();endMatch();blast=null;holding=false;me.aim=null;
+  leaveBog();parkAll();for(const k of karts)k.g.visible=false;endRally();endMatch();blast=null;holding=false;me.aim=null;
   for(const q of dartsInAir.splice(0))world.remove(q.d);
   for(const c of critters){if(c.act&&c.act.held)c.body.remove(c.act.held);c.act=null}
   for(const b of boards)b.by=null;
@@ -2859,7 +2891,7 @@ function endTennis(silent){
   scene.remove(m.av.root);for(const g of m.geo)g.dispose();world.remove(m.ballM);world.remove(m.shadow);world.remove(m.mark);
   m.opp.body.remove(m.oppR);
   for(const q of m.saved){q.c.x=q.x;q.c.z=q.z;q.c.root.visible=q.v;q.c.sayT=0;q.c.y=0}
-  if(goalGroup)goalGroup.visible=true;for(const l of loose)l.m.visible=true;for(const q of toys)q.m.visible=true;
+  if(goalGroup)goalGroup.visible=true;for(const l of loose)l.m.visible=true;for(const q of toys)q.m.visible=true;for(const k of karts){k.g.visible=true;k.g.position.set(k.x,0,k.z);k.g.rotation.y=k.dir}
   camera.fov=tFov=W<H?82:68;camera.updateProjectionMatrix();
   $('field').classList.remove('tennis');$('tui').hidden=true;
   rallyT=rnd(20,35);matchT=Math.max(matchT,10);
@@ -2995,6 +3027,123 @@ function tennisDraw(){
     const f=['KeyJ','KeyF','KeyE','Space'].includes(e.code),bk=['KeyK','KeyB','KeyQ'].includes(e.code);
     if(f||bk){e.preventDefault();if(!e.repeat)swing(f?1:-1)}else if(e.code==='Escape')endTennis()});
 })();
+/* ---------- go-karts: anyone can hop in, and not everyone can drive ---------- */
+const KART_SPOTS=[[-31,13.8],[-28.4,13.8],[-25.8,13.8],[-23.2,13.8]],KART_COLS=['#e23b2e','#2f7de1','#ffc61a','#8e46d6'];
+let karts=[],kartT=2,kartKit=null;
+function kartBits(){
+  if(kartKit)return kartKit;
+  const mat=c=>new T.MeshLambertMaterial({color:c});
+  return kartKit={box:new T.BoxGeometry(1,1,1),wheel:new T.CylinderGeometry(.21,.21,.17,14),hub:new T.CylinderGeometry(.09,.09,.19,10),ring:new T.TorusGeometry(.15,.025,6,16),
+    black:mat('#1b1b20'),steel:mat('#b9c2ca'),white:mat('#ffffff'),cols:KART_COLS.map(mat)};
+}
+function buildKarts(){
+  const k=kartBits();karts=[];kartT=2;
+  KART_SPOTS.forEach(([x,z],i)=>{
+    const g=new T.Group(),body=new T.Group();g.add(body);const col=k.cols[i],b=(m,px,py,pz,sx,sy,sz)=>piece(body,k.box,m,px,py,pz,sx,sy,sz);
+    b(col,0,.24,0,.78,.14,1.5);b(col,0,.3,.66,.56,.2,.34);b(k.white,0,.41,.66,.22,.02,.3);b(k.black,0,.2,.88,.95,.1,.1);b(k.black,0,.22,-.82,.95,.12,.1);
+    for(const s of[-1,1])b(col,s*.44,.3,-.05,.14,.18,.7);
+    b(k.black,0,.36,-.38,.46,.1,.36);b(k.black,0,.62,-.58,.46,.52,.1);b(k.steel,.2,.45,-.74,.08,.3,.08); /* seat and exhaust */
+    const post=b(k.steel,0,.45,.36,.05,.36,.05);post.rotation.x=-.5;const sw=piece(body,k.ring,k.black,0,.64,.27,1,1,1);sw.rotation.x=-.5;
+    const wheels=[];for(const[sx,sz]of[[-1,1],[1,1],[-1,-1],[1,-1]]){const w=new T.Group();w.position.set(sx*.56,.21,sz*.55);body.add(w);
+      const tyre=piece(w,k.wheel,k.black,0,0,0,1,1,1),hub=piece(w,k.hub,k.steel,0,0,0,1,1,1);tyre.rotation.z=hub.rotation.z=Math.PI/2;wheels.push(w)}
+    g.position.set(x,0,z);g.rotation.y=Math.PI;world.add(g);
+    karts.push({g,body,wheels,home:{x,z},x,z,dir:Math.PI,v:0,by:null,phase:'idle',t:0,tx:x,tz:z,wild:0,calm:rnd(4,9),crashes:0,spin:0,safe:0});
+  });
+}
+/* what has this kart run into? returns the middle of the thing and how close counts */
+function kartHit(k){
+  for(const t of TREES)if(!t.down&&Math.hypot(k.x-t.x,k.z-t.z)<1.05)return{x:t.x,z:t.z,r:1.05,name:'a tree'};
+  if(Math.abs(k.x-WALL.x)<4.4&&Math.abs(k.z-WALL.z)<.85)return{x:k.x,z:WALL.z,r:.85,name:'the darts wall'};
+  if(!houseDown&&Math.hypot(k.x-BDOOR.x,k.z-BDOOR.z)<3.3)return{x:BDOOR.x,z:BDOOR.z,r:3.3,name:'the buffet'};
+  if(Math.hypot(k.x-BOG.x,k.z-BOG.z)<1.8)return{x:BOG.x,z:BOG.z,r:1.8,name:'the bog'};
+  for(const o of karts)if(o!==k&&Math.hypot(k.x-o.x,k.z-o.z)<1.35)return{x:o.x,z:o.z,r:1.35,name:'another kart',other:o};
+  return null;
+}
+const kartSpot=k=>{if(Math.random()<.6){k.tx=rnd(YARD.x0+2,YARD.x1-2);k.tz=rnd(YARD.z0+2,YARD.z1-2)}else{k.tx=rnd(-30,24);k.tz=rnd(-24,30)}};
+const kartNear=(k,d)=>Math.hypot(k.x-me.x,k.z-me.z)<d;
+function crash(k,hit){
+  const c=k.by;k.phase='crash';k.t=2.4;k.v=0;k.wild=0;k.spin=(Math.random()<.5?-1:1)*rnd(9,15);
+  const dx=k.x-hit.x,dz=k.z-hit.z,d=Math.hypot(dx,dz)||1;k.x=hit.x+dx/d*(hit.r+.25);k.z=hit.z+dz/d*(hit.r+.25);k.away=Math.atan2(dx,dz);
+  if(hit.other){hit.other.x-=dx/d*.6;hit.other.z-=dz/d*.6}
+  fireball(scene,k.x,.6,k.z,['#55555c','#ffcf2e',KART_COLS[karts.indexOf(k)],'#1b1b20'],.42);
+  if(kartNear(k,22)){
+    boomNoise();tone(130,.3,'square',.09,.4);const q=screen(new T.Vector3(k.x,1.7,k.z));
+    if(q.on){floatText(q.x,q.y,any(['CRASH!','SMASH!','BONK!','KERRUNCH!']),'#ffcf2e',true);burst(q.x,q.y,'#ffcf2e',20)}
+    if(kartNear(k,5)&&!reduced)shake=Math.max(shake,.5);
+  }
+  if(c)say(c,c===pickle||c===susan?any(['MRRROOOW!','I meant to do that','Who put that there?']):c.id==='daisy'?any(['WHO PUT THAT THERE? Not FOR ME','My HAIR!']):
+    any([`Who moved ${hit.name}?`,'AGAIN! AGAIN!','My bum!','The brakes are pants','I am fine. Probably','That was YOUR fault','Insurance will not cover that']),2.2);
+}
+function leaveKart(k){const c=k.by;k.by=null;k.phase='idle';k.v=0;k.body.rotation.set(0,0,0);k.body.position.y=0;if(c){c.act=null;c.y=0;c.x=k.x+Math.cos(k.dir)*1.1;c.z=k.z-Math.sin(k.dir)*1.1}}
+function parkAll(){for(const k of karts){leaveKart(k);k.x=k.home.x;k.z=k.home.z;k.dir=Math.PI}}
+function boardKart(c){
+  const k=any(karts.filter(k=>!k.by));if(!k)return false;
+  k.by=c;k.phase='walk';k.t=0;c.act={type:'kart',k};
+  say(c,c===pickle||c===susan?any(['Meow. I shall drive','Out of my way, peasants']):c.id==='daisy'?'A kart? FOR ME?':any(['I am driving!','Bagsy the fast one','Watch this','Start your engines','I passed my test. No I did not']),2);
+  return true;
+}
+/* the driver sits in the seat and goes wherever the kart goes */
+function kartMove(c,dt){
+  const a=c.act,k=a.k;
+  if(k.by!==c){c.act=null;return null}
+  if(k.phase==='walk'){
+    k.t+=dt;const moved=walkTo(c,dt,k.x,k.z,c.id==='shane'?7:4.5);
+    if(!moved||k.t>9){k.phase='drive';k.t=rnd(25,45);k.calm=rnd(3,8);k.wild=0;k.safe=1.5;kartSpot(k)}
+    return moved||.01;
+  }
+  const cat=c===pickle||c===susan,hop=k.phase==='crash'?Math.max(0,Math.sin((2.4-k.t)*4.2))*(k.t>1.65?.9:0):0;
+  c.x=k.x-Math.sin(k.dir)*(cat?.3:.36);c.z=k.z-Math.cos(k.dir)*(cat?.3:.36);c.dir=k.dir;
+  c.y=(cat?.3:-.2)+k.body.position.y+hop;
+  if(!cat)c.legs.forEach((l,i)=>l.rotation.x=i<2?-1.45:k.phase==='crash'?-2.7:-1.15);else c.legs.forEach(l=>l.rotation.x=0);
+  return .01;
+}
+function updateKarts(dt){
+  if((kartT-=dt)<=0){
+    kartT=rnd(3,8);
+    if(karts.filter(k=>k.by).length<3){const c=any(freeFolk().filter(c=>c.root.visible&&!(blast&&bomberId(c))));if(c)boardKart(c)}
+  }
+  for(const k of karts){
+    const c=k.by;
+    if(c&&(!c.act||c.act.k!==k||(blast&&bomberId(c)))){leaveKart(k);continue}
+    if(k.phase==='drive'||k.phase==='home'){
+      k.t-=dt;k.safe-=dt;
+      if(k.phase==='drive'&&k.t<=0){k.phase='home';k.t=16;k.tx=k.home.x;k.tz=k.home.z;k.wild=0}
+      /* every so often the driver loses the plot and stops steering round things */
+      if(k.wild>0){k.wild-=dt;if(k.wild<=0)k.calm=rnd(5,12)}
+      else if(k.phase==='drive'&&(k.calm-=dt)<=0){k.wild=rnd(1.5,3);if(c)say(c,any(['WHEEEE!','NO BRAKES!','Where is the steering?','Look, no hands!','MOOOVE!']),1.6)}
+      let want=Math.atan2(k.tx-k.x,k.tz-k.z);
+      const dist=Math.hypot(k.tx-k.x,k.tz-k.z);
+      if(k.wild>0)want=k.dir+Math.sin(k.wild*5)*1.4;
+      else{ /* sensible driving: swerve round whatever is just ahead */
+        const ax=k.x+Math.sin(k.dir)*2.4,az=k.z+Math.cos(k.dir)*2.4,near=hit=>Math.hypot(ax-hit.x,az-hit.z)<1.7;
+        const block=TREES.find(t=>!t.down&&near(t))||(near(BOG)&&BOG)||karts.find(o=>o!==k&&near(o))||(Math.hypot(ax-BDOOR.x,az-BDOOR.z)<3.8&&BDOOR);
+        if(block)want=k.dir+(Math.sin(Math.atan2(block.x-k.x,block.z-k.z)-k.dir)>0?-1.3:1.3);
+      }
+      const turn=Math.atan2(Math.sin(want-k.dir),Math.cos(want-k.dir));
+      k.dir+=Math.max(-2.6*dt,Math.min(2.6*dt,turn));
+      const top=k.wild>0?9:k.phase==='home'?Math.min(5,1.5+dist):6.5;
+      k.v+=(top-k.v)*Math.min(1,dt*2);k.x+=Math.sin(k.dir)*k.v*dt;k.z+=Math.cos(k.dir)*k.v*dt;
+      const far=Math.hypot(k.x,k.z);if(far>45){k.x*=45/far;k.z*=45/far;kartSpot(k)}
+      k.body.rotation.z=-Math.max(-.12,Math.min(.12,turn*.14));k.body.position.y=Math.abs(Math.sin(S.played*34+k.home.x))*.012;
+      for(const w of k.wheels)w.rotation.x+=k.v*dt/.21;
+      if(Math.hypot(k.x-me.x,k.z-me.z)<1.3){const q=Math.atan2(k.x-me.x,k.z-me.z);k.x=me.x+Math.sin(q)*1.35;k.z=me.z+Math.cos(q)*1.35;k.dir=q;k.v=3;
+        if(c&&c.sayT<=0){say(c,any(['BEEP BEEP!','Shift!','Get out of the road!']),1.4);tone(440,.18,'square',.06,1)}}
+      if(k.phase==='home'){
+        if(dist<1.6||k.t<=0){if(dist<1.6){k.x=k.home.x;k.z=k.home.z;k.dir=Math.PI}leaveKart(k);continue}
+      }else if(dist<2.5)kartSpot(k);
+      const hit=kartHit(k);
+      if(hit){
+        if(k.safe<=0&&(k.wild>0||Math.random()<.12))crash(k,hit);
+        else{const q=Math.atan2(k.x-hit.x,k.z-hit.z);k.x=hit.x+Math.sin(q)*(hit.r+.06);k.z=hit.z+Math.cos(q)*(hit.r+.06);k.dir=q+rnd(-.7,.7);k.v*=.6;kartSpot(k)}
+      }
+    }else if(k.phase==='crash'){
+      k.t-=dt;const u=Math.max(0,(k.t-1.2)/1.2);
+      k.dir+=k.spin*u*dt;k.body.rotation.z=Math.sin(k.t*22)*.28*u;k.body.position.y=u*u*.45;
+      if(k.t<=0){k.phase='drive';k.t=rnd(10,25);k.dir=k.away;k.safe=2.2;k.calm=rnd(5,12);k.body.rotation.z=0;k.body.position.y=0;kartSpot(k);k.crashes++}
+    }
+    k.g.position.set(k.x,0,k.z);k.g.rotation.y=k.dir;
+  }
+}
 
 /* ---------- interface ---------- */
 let toastTimer;
